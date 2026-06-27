@@ -1,0 +1,3342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>DesenvolvaTEA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ─── RESET & BASE ─────────────────────────────── */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; overflow:hidden; }
+body {
+  font-family: 'DM Sans', -apple-system, sans-serif;
+  background:#faf7f4;
+  color:#1a1a2e;
+  font-size:15px;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ─── TOKENS ────────────────────────────────────── */
+:root {
+  --g:    #1aaa7e;
+  --gd:   #0d6b4f;
+  --gl:   #e6f4ef;
+  --ambar:#f59e0b;
+  --ambar-l:#fef3c7;
+  --bl:   #2d4bc7;
+  --bll:  #e8edff;
+  --gy:   #64748b;
+  --gyl:  #faf7f4;
+  --w:    #ffffff;
+  --bdr:  #e8e3dd;
+  --sh:   0 2px 16px rgba(13,107,79,.10);
+  --r:    14px;
+  --nav-h:56px;
+  --tab-h:62px;
+  --sidebar-w: 240px;
+  --tinta:#1a1a2e;
+  --pedra:#faf7f4;
+  --display: 'Playfair Display', Georgia, serif;
+}
+
+/* ─── APP SHELL ─────────────────────────────────── */
+/* Each "screen" fills the viewport and scrolls independently */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--pedra);
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+.screen.active {
+  visibility: visible;
+  pointer-events: all;
+  z-index: 10;
+}
+
+/* ─── SCROLLABLE BODY AREA ──────────────────────── */
+.scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 16px;
+}
+.scroll-area.has-tab { padding-bottom: calc(var(--tab-h) + 8px); }
+
+/* ─── TOP NAV BAR ───────────────────────────────── */
+.topbar {
+  height: var(--nav-h);
+  min-height: var(--nav-h);
+  background: var(--w);
+  border-bottom: 1px solid var(--bdr);
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 10px;
+  z-index: 20;
+  flex-shrink: 0;
+}
+.topbar-title {
+  flex: 1;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--tinta);
+  letter-spacing: -.01em;
+}
+.topbar-actions { display:flex; align-items:center; gap:8px; }
+
+/* ─── ACCESS / HORIZONTAL TABS ─────────────────── */
+.htabs {
+  height: 46px;
+  min-height: 46px;
+  background: var(--gd);
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  padding: 0 10px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.htabs::-webkit-scrollbar { display:none; }
+.htab {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255,255,255,.65);
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  white-space: nowrap;
+  transition: all .15s;
+  font-family: 'DM Sans', sans-serif;
+  letter-spacing: .01em;
+}
+.htab.on { background: rgba(255,255,255,.2); color: #fff; }
+
+/* ─── BOTTOM TAB BAR ────────────────────────────── */
+.tabbar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: var(--tab-h);
+  background: var(--w);
+  border-top: 1px solid var(--bdr);
+  display: none;
+  z-index: 20;
+}
+.tabbar.visible { display: flex; }
+.tabbar-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 10px;
+  color: var(--gy);
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding-bottom: 4px;
+}
+.tabbar-btn.on { color: var(--g); }
+.tabbar-btn .ti { font-size: 21px; line-height: 1; }
+
+/* ─── DRAWER ────────────────────────────────────── */
+.drawer-bg {
+  position: fixed; inset:0;
+  background: rgba(0,0,0,.4);
+  z-index: 100;
+  display: none;
+}
+.drawer-bg.open { display: block; }
+.drawer {
+  position: fixed;
+  top:0; left:-280px; bottom:0;
+  width: 270px;
+  background: var(--w);
+  z-index: 101;
+  display: flex;
+  flex-direction: column;
+  transition: left .24s ease;
+  overflow-y: auto;
+}
+.drawer.open { left: 0; }
+.drawer-head {
+  background: var(--g);
+  padding: 22px 18px 16px;
+  color: #fff;
+}
+.drawer-head .dh-name { font-size:17px; font-weight:800; margin-bottom:3px; }
+.drawer-head .dh-role { font-size:12px; opacity:.8; }
+.ditem {
+  display:flex; align-items:center; gap:12px;
+  padding:14px 20px;
+  font-size:14px; font-weight:500;
+  cursor:pointer; border:none; background:none;
+  width:100%; text-align:left; color:#111827;
+  transition: background .12s;
+}
+.ditem:hover { background:var(--gl); color:var(--gd); }
+.ditem .di { font-size:18px; width:22px; text-align:center; }
+.ddiv { height:1px; background:var(--bdr); margin:6px 0; }
+
+/* ─── MODALS ────────────────────────────────────── */
+.modal-bg {
+  position: fixed; inset:0;
+  background:rgba(0,0,0,.45);
+  z-index:200;
+  display:none;
+  align-items:flex-end;
+  justify-content:center;
+}
+.modal-bg.open { display:flex; }
+.modal {
+  background: var(--w);
+  border-radius:20px 20px 0 0;
+  padding:24px 20px;
+  width:100%; max-width:520px;
+  max-height:90vh;
+  overflow-y:auto;
+  animation:slideUp .22s ease;
+}
+@keyframes slideUp {
+  from{transform:translateY(30px);opacity:0}
+  to{transform:translateY(0);opacity:1}
+}
+.modal-title { font-family:var(--display); font-size:18px; font-weight:700; margin-bottom:4px; color:var(--tinta); }
+.modal-sub { color:var(--gy); font-size:13px; margin-bottom:18px; }
+
+/* ─── TOAST ─────────────────────────────────────── */
+.toast {
+  position:fixed; bottom:80px; left:50%;
+  transform:translateX(-50%);
+  background:#111827; color:#fff;
+  padding:11px 20px; border-radius:30px;
+  font-size:13px; z-index:999;
+  opacity:0; transition:opacity .25s;
+  pointer-events:none; white-space:nowrap;
+}
+.toast.show { opacity:1; }
+
+/* ─── COMMON COMPONENTS ─────────────────────────── */
+.btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  border:none; cursor:pointer; border-radius:10px;
+  font-size:14px; font-weight:600; padding:12px 20px;
+  font-family:'DM Sans', sans-serif;
+  transition:all .15s; letter-spacing:.01em;
+}
+.btn:active { transform:scale(.97); opacity:.9; }
+.btn-g  { background:var(--gd); color:#fff; }
+.btn-g:hover { background:#0a5740; }
+.btn-w  { background:var(--w); color:var(--tinta); border:1.5px solid var(--bdr); }
+.btn-w:hover { background:var(--pedra); }
+.btn-bl { background:var(--bl); color:#fff; }
+.btn-sm { padding:6px 13px; font-size:12px; border-radius:7px; }
+.btn-full { width:100%; margin-top:10px; }
+.btn-cancel {
+  width:100%; margin-top:8px; background:transparent;
+  color:var(--gy); border:1.5px solid var(--bdr); border-radius:10px;
+  padding:12px; font-size:14px; font-weight:600; cursor:pointer;
+  font-family:'DM Sans', sans-serif;
+}
+
+.card {
+  background:var(--w); border-radius:16px;
+  border:1px solid var(--bdr);
+  box-shadow:0 1px 6px rgba(13,107,79,.07);
+  padding:16px; margin:0 12px 12px;
+}
+.card-title {
+  font-size:14px; font-weight:700; margin-bottom:12px;
+  display:flex; align-items:center; gap:7px; color:var(--tinta);
+  letter-spacing:.01em;
+}
+
+.kgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:12px 12px 0; }
+.kcard {
+  background:var(--w); border-radius:14px;
+  border:1px solid var(--bdr); padding:14px 12px;
+  text-align:center;
+  box-shadow:0 1px 4px rgba(13,107,79,.06);
+}
+.kcard .kn {
+  font-family:var(--display); font-size:24px;
+  font-weight:700; color:var(--gd); display:block;
+}
+.kcard .kn.bl{color:var(--bl)} .kcard .kn.or{color:#d97706}
+.kcard .kl { font-size:11px; color:var(--gy); margin-top:4px; }
+
+.fg { margin-bottom:14px; }
+.fg label { display:block; font-size:12px; font-weight:700; margin-bottom:5px; color:var(--tinta); letter-spacing:.03em; text-transform:uppercase; }
+.fg input,.fg select,.fg textarea {
+  width:100%; padding:12px 14px;
+  border:1.5px solid var(--bdr); border-radius:10px;
+  font-size:14px; font-family:'DM Sans', inherit;
+  outline:none; background:var(--w); color:var(--tinta);
+  transition:border-color .15s;
+}
+.fg input:focus,.fg select:focus,.fg textarea:focus { border-color:var(--gd); }
+
+.progress-wrap { background:var(--bdr); border-radius:99px; height:7px; overflow:hidden; margin-top:5px; }
+.progress-fill { height:100%; background:linear-gradient(90deg,var(--g),var(--gd)); border-radius:99px; }
+
+.row { display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--bdr); }
+.row:last-child { border-bottom:none; }
+.ava { width:40px; height:40px; border-radius:10px; background:var(--gl); display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.row-info { flex:1; }
+.row-info .rn { font-size:14px; font-weight:600; color:var(--tinta); }
+.row-info .rs { font-size:12px; color:var(--gy); margin-top:2px; }
+
+.tag {
+  display:inline-block; font-size:11px; font-weight:600;
+  padding:3px 9px; border-radius:6px;
+  background:var(--gl); color:var(--gd);
+  letter-spacing:.02em;
+}
+.tag.bl { background:var(--bll); color:var(--bl); }
+.tag.or { background:var(--ambar-l); color:#92400e; }
+
+.section-header { display:flex; align-items:center; justify-content:space-between; padding:14px 12px 6px; }
+.section-header h2 { font-size:15px; font-weight:700; color:var(--tinta); letter-spacing:-.01em; }
+.see-all { font-size:12px; color:var(--gd); font-weight:700; cursor:pointer; background:none; border:none; letter-spacing:.02em; }
+
+.ctabs { display:flex; gap:6px; padding:0 12px 10px; overflow-x:auto; }
+.ctabs::-webkit-scrollbar { display:none; }
+.ctab {
+  flex-shrink:0; padding:6px 15px; border-radius:8px;
+  font-size:12px; font-weight:600; cursor:pointer;
+  border:1.5px solid var(--bdr); background:var(--w);
+  color:var(--gy); font-family:'DM Sans', sans-serif;
+  transition:all .14s;
+}
+.ctab.on { background:var(--gd); color:#fff; border-color:var(--gd); }
+
+.content-row {
+  display:flex; align-items:center; gap:12px; padding:12px;
+  background:var(--w); border-radius:14px;
+  border:1px solid var(--bdr); margin:0 12px 10px;
+  box-shadow:0 1px 4px rgba(13,107,79,.06);
+}
+.cthumb { width:50px; height:50px; border-radius:12px; background:var(--gl); display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+.cinfo { flex:1; }
+.cinfo .ct{font-size:14px;font-weight:600;margin-bottom:2px}
+.cinfo .cs{font-size:12px;color:var(--gy)}
+
+.bars { display:flex; align-items:flex-end; gap:5px; height:72px; }
+.bar { flex:1; background:var(--g); border-radius:4px 4px 0 0; opacity:.85; }
+.bar.dim{opacity:.28}
+.blabels { display:flex; gap:5px; padding-top:5px; }
+.blabels span{flex:1;text-align:center;font-size:10px;color:var(--gy)}
+
+.pi { margin-bottom:13px; }
+.pi-hd { display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px; }
+.pi-hd .pn{font-weight:600} .pi-hd .pp{color:var(--g);font-weight:700}
+
+/* ─── LANDING SPECIFIC ──────────────────────────── */
+#sc-landing { background:var(--pedra); }
+
+/* Nav */
+.land-nav {
+  height:64px; display:flex; align-items:center;
+  justify-content:space-between; padding:0 22px;
+  background:rgba(250,247,244,.92);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--bdr);
+  flex-shrink:0;
+  position:sticky; top:0; z-index:30;
+}
+.land-nav-links { display:none; gap:28px; }
+.land-nav-links span {
+  font-size:14px; font-weight:500; color:var(--gy);
+  cursor:pointer; transition:color .15s; letter-spacing:.01em;
+}
+.land-nav-links span:hover { color:var(--gd); }
+
+/* Logo */
+.logo {
+  display:flex; align-items:center; gap:10px;
+  font-family:var(--display); font-weight:700;
+  font-size:18px; color:var(--tinta); letter-spacing:-.01em;
+}
+.logo-ic {
+  width:34px; height:34px; background:var(--gd);
+  border-radius:10px; display:flex; align-items:center;
+  justify-content:center; font-size:15px;
+}
+
+/* Hero */
+.hero { padding:48px 22px 36px; }
+.hero .badge {
+  display:inline-flex; align-items:center; gap:6px;
+  background:var(--ambar-l); color:#92400e;
+  border-radius:6px; padding:5px 12px;
+  font-size:11px; font-weight:700; margin-bottom:22px;
+  letter-spacing:.06em; text-transform:uppercase;
+}
+.hero h1 {
+  font-family:var(--display);
+  font-size:34px; font-weight:700; font-style:italic;
+  line-height:1.15; margin-bottom:18px;
+  color:var(--tinta); letter-spacing:-.02em;
+}
+.hero h1 em { font-style:normal; color:var(--g); }
+.hero p { color:var(--gy); font-size:15px; line-height:1.7; margin-bottom:28px; font-weight:400; }
+.hero-btns { display:flex; gap:10px; flex-wrap:wrap; }
+
+/* Stats band */
+.stats-g {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:1px; background:var(--bdr);
+  border-top:1px solid var(--bdr);
+  border-bottom:1px solid var(--bdr);
+}
+.stat-cell { background:var(--w); padding:20px 16px; text-align:center; }
+.stat-cell .sn {
+  font-family:var(--display); font-size:24px;
+  font-weight:700; color:var(--gd); display:block;
+}
+.stat-cell .sl { font-size:11px; color:var(--gy); margin-top:4px; letter-spacing:.02em; }
+
+/* Sections */
+.land-section { padding:36px 22px; }
+.land-section h2 {
+  font-family:var(--display); font-size:26px;
+  font-weight:700; margin-bottom:10px; color:var(--tinta);
+  letter-spacing:-.015em;
+}
+.land-section p { color:var(--gy); line-height:1.7; margin-bottom:18px; font-size:14px; }
+
+/* Checklist */
+.checklist { list-style:none; }
+.checklist li {
+  display:flex; align-items:flex-start; gap:10px;
+  padding:7px 0; font-size:14px; color:var(--tinta);
+  border-bottom:1px solid var(--bdr);
+}
+.checklist li:last-child { border-bottom:none; }
+.checklist li::before {
+  content:''; width:18px; height:18px; border-radius:50%;
+  background:var(--gd); flex-shrink:0; margin-top:1px;
+  display:flex; align-items:center; justify-content:center;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='white'%3E%3Cpath fill-rule='evenodd' d='M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z' clip-rule='evenodd'/%3E%3C/svg%3E");
+  background-size:12px; background-repeat:no-repeat; background-position:center;
+}
+
+/* Feature cards */
+.feat-card {
+  background:var(--w); border-radius:16px; padding:20px;
+  margin-bottom:12px; border:1px solid var(--bdr);
+  box-shadow:0 1px 4px rgba(13,107,79,.06);
+  transition:box-shadow .2s, transform .2s;
+}
+.feat-card:hover { box-shadow:0 4px 20px rgba(13,107,79,.12); transform:translateY(-2px); }
+.feat-card .fic {
+  width:44px; height:44px; border-radius:12px;
+  background:var(--gl); display:flex; align-items:center;
+  justify-content:center; font-size:20px; margin-bottom:13px;
+  border:1px solid rgba(26,170,126,.15);
+}
+.feat-card .fic.bl { background:var(--bll); border-color:rgba(45,75,199,.12); }
+.feat-card .fic.pu { background:#f0eeff; border-color:rgba(124,58,237,.12); }
+.feat-card h3 { font-size:15px; font-weight:700; margin-bottom:6px; color:var(--tinta); }
+.feat-card p  { color:var(--gy); font-size:13px; line-height:1.55; }
+
+/* CTA band */
+.cta-band {
+  background:var(--gd); padding:44px 22px;
+  text-align:center; color:#fff;
+  position:relative; overflow:hidden;
+}
+.cta-band::before {
+  content:''; position:absolute; top:-60px; right:-60px;
+  width:200px; height:200px; border-radius:50%;
+  background:rgba(245,158,11,.18); pointer-events:none;
+}
+.cta-band h2 {
+  font-family:var(--display); font-size:26px;
+  font-weight:700; margin-bottom:12px; font-style:italic;
+}
+.cta-band p { opacity:.85; margin-bottom:24px; line-height:1.6; font-size:14px; }
+
+/* Hero visual */
+.hero-visual { display:none; }
+.hv-card {
+  background:var(--w); border:1px solid var(--bdr);
+  border-radius:20px; padding:22px;
+  box-shadow:0 8px 32px rgba(13,107,79,.12);
+}
+.hv-stat {
+  background:var(--pedra); border-radius:10px;
+  padding:10px; text-align:center;
+  border:1px solid var(--bdr);
+}
+.hv-badges { display:flex; flex-wrap:wrap; gap:8px; }
+.hv-badge {
+  display:inline-flex; align-items:center; gap:6px;
+  background:var(--gl); color:var(--gd); border-radius:8px;
+  padding:6px 12px; font-size:12px; font-weight:600;
+  border:1px solid rgba(26,170,126,.18);
+}
+
+/* Progress */
+.progress-wrap { background:var(--bdr); border-radius:99px; height:7px; overflow:hidden; }
+.progress-fill  { height:100%; border-radius:99px; background:linear-gradient(90deg,var(--g),var(--gd)); }
+
+/* ─── LOGIN ─────────────────────────────────────── */
+#sc-login { background:var(--pedra); }
+.login-wrap { flex:1; display:flex; align-items:center; justify-content:center; padding:20px; overflow-y:auto; }
+.login-box {
+  background:var(--w); border-radius:20px; padding:32px 24px;
+  width:100%; max-width:400px;
+  box-shadow:0 4px 32px rgba(13,107,79,.1);
+  border:1px solid var(--bdr);
+}
+.login-box h2 {
+  font-family:var(--display); font-size:24px;
+  font-weight:700; margin-bottom:4px; color:var(--tinta);
+}
+.login-box .sub { color:var(--gy); font-size:13px; margin-bottom:24px; line-height:1.5; }
+.demo-box { background:var(--pedra); border-radius:10px; padding:12px; margin-top:16px; font-size:13px; border:1px solid var(--bdr); }
+.demo-box strong { display:flex; align-items:center; gap:5px; margin-bottom:7px; font-size:12px; color:var(--tinta); }
+.drow { padding:7px 8px; border-radius:8px; cursor:pointer; transition:background .12s; margin-bottom:3px; }
+.drow:hover { background:var(--gl); }
+.drow span { color:var(--gy); font-size:11px; }
+.back-lnk { display:block; text-align:center; margin-top:14px; color:var(--gy); font-size:13px; cursor:pointer; }
+
+/* ─── FAMILY HERO CARD ──────────────────────────── */
+.fhero {
+  background:linear-gradient(135deg, var(--gd) 0%, #1aaa7e 100%);
+  border-radius:16px;
+  padding:18px; margin:12px 12px 12px; color:#fff;
+  position:relative; overflow:hidden;
+}
+.fhero::after {
+  content:''; position:absolute; top:-30px; right:-30px;
+  width:120px; height:120px; border-radius:50%;
+  background:rgba(245,158,11,.2); pointer-events:none;
+}
+.fhero-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.fhero-ava{width:54px;height:54px;background:rgba(255,255,255,.18);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0}
+.fhero-name{font-size:20px;font-weight:800}
+.fhero-sub{font-size:12px;opacity:.85;margin-top:2px;line-height:1.5}
+.pill{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.2);border-radius:20px;padding:5px 11px;font-size:11px;font-weight:600;margin-right:5px;margin-bottom:5px}
+.hstats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:12px}
+.hstat{background:rgba(255,255,255,.15);border-radius:10px;padding:9px;text-align:center}
+.hstat .hv{font-size:19px;font-weight:800;display:block}
+.hstat .hl{font-size:10px;opacity:.8;margin-top:2px}
+
+/* ─── MUNICIPALITY BANNER ───────────────────────── */
+.banner { background:linear-gradient(135deg,var(--bl),#7c3aed); border-radius:var(--r); padding:18px; margin:0 12px 12px; color:#fff; }
+.banner h3{font-size:15px;font-weight:700;margin-bottom:5px}
+.banner p{font-size:13px;opacity:.9;margin-bottom:12px}
+.dots{display:flex;gap:5px}
+.dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.35)}
+.dot.on{background:#fff;width:16px;border-radius:3px}
+
+/* ─── TABLE ─────────────────────────────────────── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--gyl);padding:9px 11px;text-align:left;font-weight:700;color:var(--gy);font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+td{padding:11px 11px;border-bottom:1px solid var(--bdr)}
+
+/* ─── FILE AREA ─────────────────────────────────── */
+.file-area{border:2px dashed var(--bdr);border-radius:12px;padding:22px;text-align:center;cursor:pointer;color:var(--gy);font-size:13px}
+.file-area:hover{border-color:var(--g);background:var(--gl)}
+
+/* ─── CHIP SELECTOR ─────────────────────────────── */
+.chip-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.chip{border:1.5px solid var(--bdr);border-radius:10px;padding:10px;text-align:center;font-size:13px;font-weight:500;cursor:pointer;background:var(--w);transition:all .14s}
+.chip.on{border-color:var(--g);background:var(--gl);color:var(--gd);font-weight:700}
+
+.alert-i{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:11px 14px;font-size:13px;color:#1e40af;margin:0 12px 12px}
+
+.child-card{display:flex;align-items:center;gap:12px;background:var(--w);border-radius:var(--r);border:1px solid var(--bdr);padding:14px;margin:0 12px 10px;box-shadow:var(--sh);cursor:pointer}
+.child-card:active{opacity:.8}
+.c-ava{width:48px;height:48px;border-radius:13px;background:var(--gl);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.lvl{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--bll);color:var(--bl);margin-left:5px}
+
+.padbot { padding-bottom: calc(var(--tab-h) + 10px); }
+
+/* ─── RESPONSIVE: TABLET & DESKTOP ─────────────── */
+@media(min-width:600px){
+  .kgrid{grid-template-columns:repeat(4,1fr)}
+  .modal{border-radius:20px;margin:24px auto;max-height:80vh;max-width:560px}
+  .modal-bg{align-items:center}
+  .hero h1{font-size:38px}
+  .stats-g{grid-template-columns:repeat(4,1fr)}
+}
+
+@media(min-width:900px){
+  /* ── Desktop shell: sidebar + content pane ── */
+  .screen {
+    flex-direction: row;
+  }
+
+  /* Sidebar replaces bottom tabbar and hamburger */
+  .desktop-sidebar {
+    display: flex;
+    flex-direction: column;
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    background: var(--w);
+    border-right: 1px solid var(--bdr);
+    height: 100%;
+    z-index: 15;
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+  .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--tinta);
+    padding: 18px 16px 14px;
+    border-bottom: 1px solid var(--bdr);
+    letter-spacing: -.01em;
+  }
+  .sidebar-brand .logo-ic { width:32px; height:32px; background:var(--gd); border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:14px; }
+  .sidebar-nav {
+    flex: 1;
+    padding: 10px 0;
+  }
+  .sidebar-btn {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 11px 18px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #374151;
+    background: none;
+    border: none;
+    cursor: pointer;
+    border-radius: 10px;
+    margin: 1px 8px;
+    width: calc(100% - 16px);
+    transition: background .12s, color .12s;
+    text-align: left;
+  }
+  .sidebar-btn:hover { background: var(--gyl); }
+  .sidebar-btn.on { background: var(--gl); color: var(--gd); font-weight: 700; border-left: 3px solid var(--gd); }
+  .sidebar-btn .sb-ic { font-size: 18px; width: 22px; text-align: center; }
+  .sidebar-footer {
+    padding: 12px 10px;
+    border-top: 1px solid var(--bdr);
+  }
+
+  /* Main content area */
+  .desktop-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  /* Hide mobile-only elements on desktop */
+  .tabbar { display: none !important; }
+  .htabs { display: none !important; }
+  .hamburger-btn { display: none !important; }
+
+  /* Topbar adjustments for desktop */
+  .topbar {
+    padding: 0 22px;
+    gap: 14px;
+  }
+  .topbar-title { font-size: 18px; }
+
+  /* Scroll area fills the desktop content */
+  .scroll-area,
+  .scroll-area.has-tab {
+    padding-bottom: 24px;
+  }
+
+  /* Content width constraints */
+  .card { margin-left: 20px; margin-right: 20px; }
+  .kgrid { padding: 16px 20px 0; gap: 14px; }
+  .content-row { margin-left: 20px; margin-right: 20px; }
+  .child-card { margin-left: 20px; margin-right: 20px; }
+  .alert-i { margin-left: 20px; margin-right: 20px; }
+  .ctabs { padding-left: 20px; }
+  .section-header { padding-left: 20px; padding-right: 20px; }
+
+  /* Landing nav links show on desktop */
+  .land-nav-links { display: flex; }
+  .land-nav { padding: 0 40px; height: 64px; }
+
+  /* Landing hero — still single column on 900px, just more padding */
+  .hero {
+    padding: 56px 60px 48px;
+    max-width: 860px;
+  }
+  .hero h1 { font-size: 44px; }
+  .hero p { font-size: 16px; }
+  .hero-btns { flex-wrap: nowrap; }
+
+  /* Stats grid 4 columns */
+  .stats-g { grid-template-columns: repeat(4,1fr); }
+  .stat-cell .sn { font-size: 28px; }
+
+  /* Landing sections centered */
+  .land-section { padding: 56px 10%; }
+  .land-section h2 { font-size: 28px; }
+
+  /* Feature cards in a row */
+  #land-func {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  #land-func > h2 { align-self: flex-start; width: 100%; }
+  #land-func > .land-feat-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+    margin-top: 20px;
+  }
+
+  /* CTA band */
+  .cta-band { padding: 56px 10%; }
+  .cta-band h2 { font-size: 30px; }
+
+  /* Login screen centered */
+  .login-wrap { padding: 40px; }
+  .login-box { max-width: 460px; padding: 36px 32px; }
+
+  /* Modal centered on desktop */
+  .modal-bg { align-items: center; justify-content: center; }
+  .modal { border-radius: 20px; margin: 0; max-width: 520px; width: 100%; max-height: 85vh; }
+
+  /* Content padding */
+  .card { margin-left: 20px; margin-right: 20px; }
+  .kgrid { padding: 16px 20px 0; gap: 14px; }
+  .content-row { margin-left: 20px; margin-right: 20px; }
+  .child-card { margin-left: 20px; margin-right: 20px; }
+  .alert-i { margin-left: 20px; margin-right: 20px; }
+  .ctabs { padding-left: 20px; }
+  .section-header { padding-left: 20px; padding-right: 20px; }
+  .padbot { padding-bottom: 24px; }
+}
+
+/* ─── TRUE DESKTOP: two-column hero ────────────── */
+@media(min-width:1100px){
+  .hero {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 72px 60px 64px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 56px;
+    align-items: center;
+  }
+  .hero h1 { font-size: 48px; }
+  .hero-visual { display: flex; flex-direction: column; gap: 14px; }
+}
+
+/* ─── MEMORY GAME ───────────────────────────────── */
+.mem-card {
+  aspect-ratio:1; border-radius:12px; cursor:pointer;
+  position:relative; transform-style:preserve-3d;
+  transition:transform .35s;
+}
+.mem-card.flipped, .mem-card.matched { transform:rotateY(180deg); }
+.mem-front, .mem-back {
+  position:absolute; inset:0; border-radius:12px;
+  display:flex; align-items:center; justify-content:center;
+  backface-visibility:hidden;
+}
+.mem-front { background:var(--gd); color:#fff; font-size:22px; font-weight:700; }
+.mem-back { background:var(--gl); font-size:28px; transform:rotateY(180deg); border:2px solid var(--bdr); }
+.mem-card.matched .mem-back { background:#d1fae5; border-color:var(--g); }
+
+/* ─── AI CHAT ────────────────────────────────────── */
+.ai-msg { display:flex; gap:8px; align-items:flex-end; }
+.ai-msg.user { flex-direction:row-reverse; }
+.ai-avatar { width:28px; height:28px; border-radius:50%; background:var(--gl); display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; }
+.ai-bubble { max-width:80%; padding:11px 14px; border-radius:16px; font-size:13px; line-height:1.6; }
+.ai-msg.bot .ai-bubble { background:var(--w); border:1px solid var(--bdr); border-bottom-left-radius:4px; color:var(--tinta); }
+.ai-msg.user .ai-bubble { background:var(--gd); color:#fff; border-bottom-right-radius:4px; }
+
+/* ─── ONBOARDING ────────────────────────────────── */
+.onb-chip {
+  padding:10px 8px; border-radius:10px; text-align:center;
+  border:1.5px solid var(--bdr); font-size:12px; font-weight:600;
+  cursor:pointer; transition:all .15s; color:var(--tinta); background:var(--w);
+}
+.onb-chip.on { background:var(--gl); border-color:var(--gd); color:var(--gd); }
+</style>
+</head>
+<body>
+
+<!-- ────────────────────────────────────────────────
+     TOAST
+──────────────────────────────────────────────── -->
+<div class="toast" id="toast"></div>
+
+<!-- ────────────────────────────────────────────────
+     DRAWER
+──────────────────────────────────────────────── -->
+<div class="drawer-bg" id="drawerBg" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div class="dh-name">💚 DesenvolvaTEA</div>
+    <div class="dh-role" id="drawerRole"></div>
+  </div>
+  <div id="drawerItems"></div>
+</div>
+
+<!-- ────────────────────────────────────────────────
+     BOTTOM TAB BAR (shared, controlled via JS)
+──────────────────────────────────────────────── -->
+<div class="tabbar" id="tabbar"></div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN: LANDING
+════════════════════════════════════════════════ -->
+<div class="screen active" id="sc-landing">
+  <nav class="land-nav">
+    <div class="logo"><div class="logo-ic">💚</div>Desenvolva<span style="color:var(--g)">TEA</span></div>
+    <div class="land-nav-links">
+      <span onclick="scrollTo('land-como')">Como funciona</span>
+      <span onclick="scrollTo('land-func')">Funcionalidades</span>
+      <span onclick="scrollTo('land-redes')">Para quem</span>
+      <span onclick="go('sc-checklist')" style="color:var(--gd);font-weight:700">🔍 Ver sinais</span>
+    </div>
+    <button class="btn btn-g" style="padding:9px 18px;font-size:13px" onclick="go('sc-login')">Entrar →</button>
+  </nav>
+  <div class="scroll-area">
+
+    <!-- HERO -->
+    <div class="hero">
+      <div class="hero-text">
+        <div class="badge">✦ Saúde · Educação · Inclusão</div>
+        <h1>O desenvolvimento da criança com TEA começa com <em>informação e rotina.</em></h1>
+        <p>O DesenvolvaTEA é a plataforma que conecta famílias, profissionais, escolas e prefeituras em torno de um objetivo: ampliar a autonomia e a qualidade de vida de cada criança no espectro.</p>
+        <div class="hero-btns">
+          <button class="btn btn-g" onclick="go('sc-login')">Começar agora →</button>
+          <button class="btn btn-w" onclick="scrollTo('land-como')">Como funciona</button>
+        </div>
+        <!-- Checklist CTA -->
+        <div onclick="go('sc-checklist')" style="margin-top:16px;padding:14px;background:var(--ambar-l);border-radius:12px;border:1.5px solid #fcd34d;cursor:pointer;display:flex;align-items:center;gap:12px">
+          <div style="font-size:28px;flex-shrink:0">🔍</div>
+          <div>
+            <div style="font-weight:700;font-size:13px;color:#92400e">Meu filho tem algum sinal de TEA?</div>
+            <div style="font-size:12px;color:#a16207;margin-top:2px">Responda o checklist gratuito e receba orientação →</div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="hv-card">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+            <div style="width:42px;height:42px;background:var(--gl);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px">🧒</div>
+            <div><div style="font-weight:700;font-size:14px;color:var(--tinta)">Miguel · TEA Nível 1</div><div style="font-size:12px;color:var(--gy)">Fono · Psico · ABA</div></div>
+          </div>
+          <div style="font-size:11px;font-weight:700;color:var(--gy);letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px">Trilha desta semana</div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px">
+            <div style="display:flex;align-items:center;gap:8px;padding:8px;background:var(--gl);border-radius:8px">
+              <span style="font-size:16px">🗣️</span><div style="flex:1"><div style="font-size:12px;font-weight:600;color:var(--tinta)">Exercício de fala</div><div class="progress-wrap" style="margin-top:4px"><div class="progress-fill" style="width:80%"></div></div></div><span style="font-size:11px;font-weight:700;color:var(--gd)">80%</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:8px;background:var(--bll);border-radius:8px">
+              <span style="font-size:16px">🧩</span><div style="flex:1"><div style="font-size:12px;font-weight:600;color:var(--tinta)">Memória visual</div><div class="progress-wrap" style="margin-top:4px"><div class="progress-fill" style="width:50%;background:linear-gradient(90deg,#2d4bc7,#5b74e8)"></div></div></div><span style="font-size:11px;font-weight:700;color:var(--bl)">50%</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:8px;background:var(--ambar-l);border-radius:8px">
+              <span style="font-size:16px">🏃</span><div style="flex:1"><div style="font-size:12px;font-weight:600;color:var(--tinta)">Coordenação motora</div><div class="progress-wrap" style="margin-top:4px"><div class="progress-fill" style="width:30%;background:linear-gradient(90deg,#f59e0b,#d97706)"></div></div></div><span style="font-size:11px;font-weight:700;color:#d97706">30%</span>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px">
+            <div class="hv-stat"><span style="font-family:var(--display);font-size:20px;font-weight:700;color:var(--gd);display:block">24</span><div style="font-size:10px;color:var(--gy)">Sessões</div></div>
+            <div class="hv-stat"><span style="font-family:var(--display);font-size:20px;font-weight:700;color:var(--bl);display:block">12</span><div style="font-size:10px;color:var(--gy)">Conquistas</div></div>
+            <div class="hv-stat"><span style="font-family:var(--display);font-size:20px;font-weight:700;color:#d97706;display:block">240</span><div style="font-size:10px;color:var(--gy)">XP</div></div>
+          </div>
+        </div>
+        <div class="hv-badges">
+          <span class="hv-badge">🤖 IA disponível 24h</span>
+          <span class="hv-badge">📅 Sessão Qui 17h</span>
+          <span class="hv-badge">🏆 Meta concluída!</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-g">
+      <div class="stat-cell"><span class="sn">6+</span><div class="sl">especialidades integradas</div></div>
+      <div class="stat-cell"><span class="sn">3</span><div class="sl">perfis de acesso</div></div>
+      <div class="stat-cell"><span class="sn">IA</span><div class="sl">suporte inteligente 24h</div></div>
+      <div class="stat-cell"><span class="sn">100%</span><div class="sl">digital e acessível</div></div>
+    </div>
+
+    <!-- O DESAFIO -->
+    <div class="land-section" id="land-como">
+      <div class="badge" style="margin-bottom:16px">💡 Por que existe</div>
+      <h2>O tratamento do TEA é complexo. A plataforma não precisa ser.</h2>
+      <p>Cada criança no espectro é única: níveis 1, 2 ou 3, comorbidades distintas como atraso de fala, desnutrição, problemas de psicomotricidade e cognição. O tratamento exige múltiplos profissionais, rotina estruturada e repetição consistente.</p>
+      <p style="margin-bottom:0">O grande inimigo do progresso é a <strong>falta de comunicação</strong> entre quem cuida. O DesenvolvaTEA coloca todos na mesma página.</p>
+    </div>
+
+    <!-- COMO FUNCIONA — timeline -->
+    <div style="background:var(--gd);padding:36px 22px;color:#fff">
+      <h2 style="font-family:var(--display);font-size:22px;font-style:italic;margin-bottom:24px;color:#fff">Como funciona</h2>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <div style="width:34px;height:34px;background:var(--ambar);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">📋</div>
+          <div><div style="font-weight:700;font-size:14px;margin-bottom:4px">1. Perfil personalizado</div><div style="font-size:13px;opacity:.8;line-height:1.5">Família responde formulário de onboarding: nível do espectro, comorbidades, especialidades em tratamento. A plataforma monta o plano inicial.</div></div>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <div style="width:34px;height:34px;background:rgba(255,255,255,.2);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">🗺️</div>
+          <div><div style="font-weight:700;font-size:14px;margin-bottom:4px">2. Trilha terapêutica</div><div style="font-size:13px;opacity:.8;line-height:1.5">Atividades sequenciais por área — fala, motricidade, cognição — adaptadas ao perfil. A repetição é monitorada e o progresso é visível.</div></div>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <div style="width:34px;height:34px;background:rgba(255,255,255,.2);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">🤝</div>
+          <div><div style="font-weight:700;font-size:14px;margin-bottom:4px">3. Rede conectada</div><div style="font-size:13px;opacity:.8;line-height:1.5">Profissional vê o que a família registrou. A escola acompanha. A prefeitura visualiza indicadores. Todos falam a mesma língua.</div></div>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <div style="width:34px;height:34px;background:rgba(255,255,255,.2);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">📈</div>
+          <div><div style="font-weight:700;font-size:14px;margin-bottom:4px">4. Evolução documentada</div><div style="font-size:13px;opacity:.8;line-height:1.5">Relatórios automáticos por criança, por período, por especialidade — prontos para plano de saúde, escola e Secretaria de Educação.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHECKLIST PROMO -->
+    <div style="margin:0 20px 0;padding:24px;background:var(--w);border-radius:20px;border:1.5px solid var(--ambar);box-shadow:0 4px 20px rgba(245,158,11,.12)">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+        <div style="font-size:36px">🔍</div>
+        <div>
+          <div style="font-family:var(--display);font-size:18px;font-weight:700;color:var(--tinta)">Checklist de sinais gratuito</div>
+          <div style="font-size:12px;color:var(--gy);margin-top:2px">Para pais, professores e cuidadores</div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--gy);line-height:1.6;margin-bottom:16px">Percebeu algo diferente no desenvolvimento da criança? Responda 20 perguntas sobre comportamento, comunicação, alimentação e sono. Receba orientação personalizada e os próximos passos — sem precisar de cadastro.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+        <span style="background:var(--ambar-l);color:#92400e;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700">🗣️ Fala e comunicação</span>
+        <span style="background:var(--ambar-l);color:#92400e;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700">👥 Socialização</span>
+        <span style="background:var(--ambar-l);color:#92400e;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700">🌀 Sensorial</span>
+        <span style="background:var(--ambar-l);color:#92400e;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700">🍽️ Alimentação</span>
+        <span style="background:var(--ambar-l);color:#92400e;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700">😴 Sono</span>
+        <span style="background:var(--ambar-l);color:#92400e;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700">🏃 Motor</span>
+      </div>
+      <button class="btn btn-g" style="width:100%;font-size:14px;padding:13px" onclick="go('sc-checklist')">
+        Responder o checklist agora — gratuito →
+      </button>
+    </div>
+
+    <!-- DIFERENCIAIS -->
+    <div class="land-section" id="land-func">
+      <div class="badge" style="margin-bottom:16px">⭐ Diferenciais</div>
+      <h2>Tudo que o tratamento precisa, em um só lugar</h2>
+      <div class="land-feat-row" style="margin-top:20px">
+        <div class="feat-card">
+          <div class="fic">🗺️</div>
+          <h3>Trilhas terapêuticas</h3>
+          <p>Sequências de atividades por especialidade — fono, psico, ABA, TO — adaptadas ao nível e perfil da criança. A repetição vira hábito.</p>
+        </div>
+        <div class="feat-card">
+          <div class="fic" style="background:var(--ambar-l)">🧩</div>
+          <h3>Atividades interativas</h3>
+          <p>Jogos de memória, sequências visuais e exercícios gamificados que engajam a criança no tratamento de forma lúdica.</p>
+        </div>
+        <div class="feat-card">
+          <div class="fic bl">🤖</div>
+          <h3>Chat com IA</h3>
+          <p>Suporte inteligente 24h para dúvidas da família — desde sinais de regressão até como lidar com recusa alimentar e crises sensoriais.</p>
+        </div>
+        <div class="feat-card">
+          <div class="fic" style="background:#fce7f3">🎥</div>
+          <h3>Vídeos educacionais</h3>
+          <p>Biblioteca de conteúdo terapêutico validado — como aplicar exercícios em casa, rotinas visuais, técnicas de regulação sensorial.</p>
+        </div>
+        <div class="feat-card">
+          <div class="fic pu">📋</div>
+          <h3>Onboarding personalizado</h3>
+          <p>Formulário inicial que mapeia o espectro, comorbidades e especialidades. O sistema monta o plano de conteúdo automaticamente.</p>
+        </div>
+        <div class="feat-card">
+          <div class="fic" style="background:#f0fdf4">📊</div>
+          <h3>Relatórios e exportação</h3>
+          <p>PDFs profissionais por criança e por período, prontos para plano de saúde, escola ou Secretaria de Educação.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PARA QUEM -->
+    <div class="land-section" style="background:var(--pedra);padding:36px 22px" id="land-redes">
+      <div class="badge" style="margin-bottom:16px">🌐 Para quem</div>
+      <h2>Uma rede inteira de cuidado</h2>
+      <div class="land-feat-row" style="margin-top:20px">
+        <div class="feat-card">
+          <div class="fic">💚</div>
+          <h3>Famílias</h3>
+          <p>Acesso à trilha da criança, registro do dia a dia, biblioteca de conteúdo, chat com IA para dúvidas e acompanhamento do progresso em tempo real.</p>
+        </div>
+        <div class="feat-card">
+          <div class="fic bl">👥</div>
+          <h3>Profissionais</h3>
+          <p>Planos terapêuticos, registro de sessões, evolução por meta, relatórios automáticos — mais tempo de qualidade e menos burocracia.</p>
+        </div>
+        <div class="feat-card">
+          <div class="fic" style="background:#f0fdf4">🏫</div>
+          <h3>Escolas</h3>
+          <p>Acompanhamento pedagógico integrado ao plano terapêutico, histórico da criança e canal direto com a família e os profissionais.</p>
+        </div>
+        <div class="feat-card">
+          <div class="fic pu">🏛️</div>
+          <h3>Prefeituras</h3>
+          <p>Famílias cadastradas, progresso monitorado, rede pública e privada de atendimento visível — indicadores para a Secretaria de Educação e Saúde.</p>
+        </div>
+        <div class="feat-card">
+          <div class="fic" style="background:var(--ambar-l)">🔑</div>
+          <h3>Planos de saúde</h3>
+          <p>Relatórios estruturados por especialidade, prontos para autorização de sessões, com histórico documentado e rastreável.</p>
+        </div>
+        <div class="feat-card">
+          <div class="fic" style="background:#fce7f3">⚙️</div>
+          <h3>DesenvolvaTEA (nós)</h3>
+          <p>Painel super-admin com todas as prefeituras cadastradas, rede de atendimento, métricas de uso e gestão da plataforma.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEPOIMENTO / PROVA SOCIAL -->
+    <div style="background:var(--gd);padding:36px 22px;color:#fff;position:relative;overflow:hidden">
+      <div style="position:absolute;top:-40px;right:-40px;width:160px;height:160px;border-radius:50%;background:rgba(245,158,11,.15)"></div>
+      <div style="font-size:32px;margin-bottom:12px;opacity:.6">"</div>
+      <p style="font-family:var(--display);font-size:18px;font-style:italic;line-height:1.6;margin-bottom:16px">A rotina visual e as trilhas de atividade fizeram uma diferença enorme. Miguel começou a nomear objetos que havia meses estávamos tentando. Ver o progresso documentado nos dá esperança.</p>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:38px;height:38px;background:rgba(255,255,255,.2);border-radius:50%;display:flex;align-items:center;justify-content:center">👩</div>
+        <div><div style="font-weight:700;font-size:13px">Maria Clara · mãe do Miguel, 9 anos</div><div style="font-size:12px;opacity:.7">TEA Nível 1 · 8 meses na plataforma</div></div>
+      </div>
+    </div>
+
+    <!-- CTA FINAL -->
+    <div class="cta-band">
+      <h2>Comece agora. É gratuito para famílias.</h2>
+      <p>Cadastre a criança em minutos e tenha acesso imediato às trilhas, biblioteca e suporte por IA.</p>
+      <button class="btn" style="background:#fff;color:var(--gd);padding:14px 28px;font-size:15px;font-weight:700" onclick="go('sc-login')">Criar conta gratuita →</button>
+    </div>
+
+    <!-- FOOTER -->
+    <div style="background:var(--w);padding:26px 20px;text-align:center;border-top:1px solid var(--bdr)">
+      <div class="logo" style="justify-content:center;margin-bottom:10px"><div class="logo-ic">💚</div>Desenvolva<span style="color:var(--g)">TEA</span></div>
+      <div style="display:flex;justify-content:center;gap:18px;margin-bottom:8px;flex-wrap:wrap">
+        <span style="color:var(--gy);font-size:13px;cursor:pointer">Privacidade</span>
+        <span style="color:var(--gy);font-size:13px;cursor:pointer">Termos de Uso</span>
+        <span style="color:var(--gy);font-size:13px;cursor:pointer">Contato</span>
+      </div>
+      <div style="color:var(--gy);font-size:12px">Saúde · Educação · Inclusão — © 2026 DesenvolvaTEA</div>
+    </div>
+  </div><!-- scroll-area -->
+</div><!-- sc-landing -->
+
+<!-- ════════════════════════════════════════════════
+     SCREEN: LOGIN
+════════════════════════════════════════════════ -->
+<div class="screen" id="sc-login">
+  <div class="login-wrap">
+    <div class="login-box">
+      <div class="logo" style="margin-bottom:22px"><div class="logo-ic">💚</div>Desenvolva<span style="color:var(--g)">TEA</span></div>
+      <h2>Bem-vindo de volta 👋</h2>
+      <p class="sub">Entre com suas credenciais para acessar a plataforma.</p>
+
+      <div class="fg"><label>E-mail</label><input type="email" id="lEmail" placeholder="voce@exemplo.com"></div>
+      <div class="fg"><label>Senha</label><input type="password" id="lPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="btn btn-g btn-full" onclick="doLogin()">Entrar</button>
+
+      <div class="demo-box">
+        <strong>🔑 Acesso demo (senha: senha123)</strong>
+        <div class="drow" onclick="fill('admin-demo@desenvolvatea.com')">admin-demo@desenvolvatea.com <span>— acesso total</span></div>
+        <div class="drow" onclick="fill('prefeitura-demo@desenvolvatea.com')">prefeitura-demo@desenvolvatea.com <span>— municipal</span></div>
+        <div class="drow" onclick="fill('familia-demo@desenvolvatea.com')">familia-demo@desenvolvatea.com <span>— família</span></div>
+      </div>
+      <span class="back-lnk" onclick="go('sc-landing')">← Voltar ao site</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN: ADMIN — cada sub-seção é uma screen
+════════════════════════════════════════════════ -->
+
+<!-- ADMIN: Dashboard -->
+<div class="screen" id="sc-admin-home">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('admin')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title">Painel Administrativo</div>
+    <div class="topbar-actions">
+      <button class="btn btn-w btn-sm" onclick="openModal('m-registro')">+ Registro</button>
+      <button onclick="showToast('Sem notificações')" style="background:none;border:none;font-size:20px;cursor:pointer;position:relative">🔔<span style="position:absolute;top:0;right:0;width:7px;height:7px;background:#ef4444;border-radius:50%"></span></button>
+    </div>
+  </div>
+  <div class="htabs" id="htabs-admin"></div>
+  <div class="scroll-area has-tab padbot">
+    <div class="kgrid">
+      <div class="kcard"><span class="kn">147</span><div class="kl">Crianças cadastradas</div></div>
+      <div class="kcard"><span class="kn bl">34</span><div class="kl">Famílias ativas</div></div>
+      <div class="kcard"><span class="kn or">89%</span><div class="kl">Engajamento</div></div>
+      <div class="kcard"><span class="kn">23</span><div class="kl">Profissionais</div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-title">📈 Registros semanais</div>
+      <div class="bars">
+        <div class="bar" style="height:45%"></div><div class="bar" style="height:62%"></div>
+        <div class="bar" style="height:50%"></div><div class="bar" style="height:82%"></div>
+        <div class="bar" style="height:66%"></div><div class="bar" style="height:92%"></div>
+        <div class="bar dim" style="height:28%"></div>
+      </div>
+      <div class="blabels"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div class="card-title" style="margin:0">👶 Últimos cadastros</div>
+        <button class="see-all" onclick="adminNav('sc-admin-criancas')">Ver todos</button>
+      </div>
+      <div class="row"><div class="ava">🧒</div><div class="row-info"><div class="rn">Miguel Silva <span class="lvl">N1</span></div><div class="rs">9 anos · Dr. Felipe Ramos</div></div><span class="tag">Ativo</span></div>
+      <div class="row"><div class="ava">👧</div><div class="row-info"><div class="rn">Ana Beatriz <span class="lvl">N2</span></div><div class="rs">7 anos · Dra. Carla Mendes</div></div><span class="tag bl">Novo</span></div>
+      <div class="row"><div class="ava">🧒</div><div class="row-info"><div class="rn">Lucas Pereira <span class="lvl">N3</span></div><div class="rs">11 anos · Dr. Marcos Lima</div></div><span class="tag or">Pendente</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN: Crianças -->
+<div class="screen" id="sc-admin-criancas">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('admin')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title">Crianças</div>
+    <div class="topbar-actions">
+      <button class="btn btn-g btn-sm" onclick="openModal('m-crianca')">+ Nova</button>
+    </div>
+  </div>
+  <div class="htabs" id="htabs-admin2"></div>
+  <div class="scroll-area has-tab padbot">
+    <div class="ctabs" style="padding-top:12px">
+      <div class="ctab on">Todas (147)</div>
+      <div class="ctab">Nível 1</div>
+      <div class="ctab">Nível 2</div>
+      <div class="ctab">Nível 3</div>
+    </div>
+    <div class="child-card"><div class="c-ava">🧒</div><div style="flex:1"><div style="font-weight:700;font-size:15px">Miguel Silva <span class="lvl">N1</span></div><div style="font-size:12px;color:var(--gy);margin-top:2px">9 anos · Comunicação, Social</div><div class="progress-wrap" style="margin-top:7px"><div class="progress-fill" style="width:68%"></div></div><div style="font-size:11px;color:var(--gy);margin-top:3px">68% evolução</div></div></div>
+    <div class="child-card"><div class="c-ava">👧</div><div style="flex:1"><div style="font-weight:700;font-size:15px">Ana Beatriz <span class="lvl">N2</span></div><div style="font-size:12px;color:var(--gy);margin-top:2px">7 anos · Motor, Sensorial</div><div class="progress-wrap" style="margin-top:7px"><div class="progress-fill" style="width:42%"></div></div><div style="font-size:11px;color:var(--gy);margin-top:3px">42% evolução</div></div></div>
+    <div class="child-card"><div class="c-ava">🧒</div><div style="flex:1"><div style="font-weight:700;font-size:15px">Lucas Pereira <span class="lvl">N3</span></div><div style="font-size:12px;color:var(--gy);margin-top:2px">11 anos · Comportamento</div><div class="progress-wrap" style="margin-top:7px"><div class="progress-fill" style="width:55%"></div></div><div style="font-size:11px;color:var(--gy);margin-top:3px">55% evolução</div></div></div>
+    <div style="padding:0 12px"><button class="btn btn-g btn-full" onclick="openModal('m-crianca')">+ Cadastrar nova criança</button></div>
+  </div>
+</div>
+
+<!-- ADMIN: Conteúdos -->
+<div class="screen" id="sc-admin-conteudos">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('admin')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title">Biblioteca Terapêutica</div>
+    <div class="topbar-actions"><button class="btn btn-g btn-sm" onclick="openModal('m-conteudo')">+ Novo</button></div>
+  </div>
+  <div class="htabs" id="htabs-admin3"></div>
+  <div class="scroll-area has-tab padbot">
+    <div class="ctabs" style="padding-top:12px">
+      <div class="ctab on">Todos</div><div class="ctab">Fono</div><div class="ctab">Psicologia</div><div class="ctab">T.Ocup.</div>
+    </div>
+    <div class="content-row"><div class="cthumb">📖</div><div class="cinfo"><div class="ct">Comunicação Alternativa</div><div class="cs">Fonoaudiologia · 12 min</div></div><button class="btn btn-w btn-sm" onclick="showToast('Editando...')">Editar</button></div>
+    <div class="content-row"><div class="cthumb">🧩</div><div class="cinfo"><div class="ct">Rotinas Estruturadas</div><div class="cs">Psicologia · 8 min</div></div><button class="btn btn-w btn-sm" onclick="showToast('Editando...')">Editar</button></div>
+    <div class="content-row"><div class="cthumb">🤸</div><div class="cinfo"><div class="ct">Integração Sensorial</div><div class="cs">T. Ocupacional · Guia</div></div><button class="btn btn-w btn-sm" onclick="showToast('Editando...')">Editar</button></div>
+    <div style="padding:0 12px"><button class="btn btn-g btn-full" onclick="openModal('m-conteudo')">+ Adicionar conteúdo</button></div>
+  </div>
+</div>
+
+<!-- ADMIN: Vídeos -->
+<div class="screen" id="sc-admin-videos">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('admin')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title">Vídeos Terapêuticos</div>
+    <div class="topbar-actions"><button class="btn btn-g btn-sm" onclick="openModal('m-video')">⬆️ Enviar</button></div>
+  </div>
+  <div class="htabs" id="htabs-admin4"></div>
+  <div class="scroll-area has-tab padbot">
+    <div class="card" style="margin-top:12px;text-align:center;padding:32px">
+      <div style="font-size:48px;margin-bottom:12px">🎬</div>
+      <div style="font-weight:700;margin-bottom:6px">Nenhum vídeo enviado</div>
+      <div style="color:var(--gy);font-size:13px;margin-bottom:16px">Os vídeos aparecerão aqui, organizados por especialidade.</div>
+      <button class="btn btn-g btn-sm" onclick="openModal('m-video')">⬆️ Enviar vídeo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN: Materiais -->
+<div class="screen" id="sc-admin-materiais">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('admin')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title">Materiais</div>
+    <div class="topbar-actions"><button class="btn btn-g btn-sm" onclick="openModal('m-material')">+ Adicionar</button></div>
+  </div>
+  <div class="htabs" id="htabs-admin5"></div>
+  <div class="scroll-area has-tab padbot">
+    <div style="height:12px"></div>
+    <div class="content-row"><div class="cthumb" style="background:#fff7ed">📄</div><div class="cinfo"><div class="ct">Protocolo PECS</div><div class="cs">PDF · 2.4 MB · Publicado</div></div><button class="btn btn-w btn-sm">↓</button></div>
+    <div class="content-row"><div class="cthumb" style="background:#eff6ff">📊</div><div class="cinfo"><div class="ct">Formulário de Avaliação</div><div class="cs">XLSX · 340 KB · Publicado</div></div><button class="btn btn-w btn-sm">↓</button></div>
+    <div style="padding:0 12px"><button class="btn btn-g btn-full" onclick="openModal('m-material')">+ Adicionar material</button></div>
+  </div>
+</div>
+
+<!-- ADMIN: Relatórios -->
+<div class="screen" id="sc-admin-relatorios">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('admin')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title">Relatórios</div>
+  </div>
+  <div class="htabs" id="htabs-admin6"></div>
+  <div class="scroll-area has-tab padbot">
+    <div class="alert-i" style="margin-top:12px">📌 Selecione uma criança ou exporte o relatório consolidado.</div>
+    <div class="ctabs"><div class="ctab on">Por criança</div><div class="ctab">Consolidado</div><div class="ctab">Municipal</div></div>
+    <div class="child-card"><div class="c-ava">🧒</div><div style="flex:1"><div style="font-weight:700">Miguel Silva</div><div style="font-size:12px;color:var(--gy)">Nível 1 · 24 sessões</div></div><button class="btn btn-g btn-sm" onclick="showToast('📄 PDF gerado!')">PDF</button></div>
+    <div class="child-card"><div class="c-ava">👧</div><div style="flex:1"><div style="font-weight:700">Ana Beatriz</div><div style="font-size:12px;color:var(--gy)">Nível 2 · 18 sessões</div></div><button class="btn btn-g btn-sm" onclick="showToast('📄 PDF gerado!')">PDF</button></div>
+    <div style="padding:0 12px"><button class="btn btn-g btn-full" onclick="showToast('📊 Exportando Excel...')">📊 Exportar tudo em Excel</button></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREENS: PREFEITURA
+════════════════════════════════════════════════ -->
+
+<!-- PREF: Dashboard -->
+<div class="screen" id="sc-pref-home">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('pref')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title">Painel Municipal</div>
+    <div class="topbar-actions">
+      <button class="btn btn-w btn-sm" onclick="openModal('m-material')">+ Material</button>
+    </div>
+  </div>
+  <div class="htabs" id="htabs-pref"></div>
+  <div class="scroll-area has-tab padbot">
+    <div class="kgrid">
+      <div class="kcard"><span class="kn">147</span><div class="kl">Crianças cadastradas</div></div>
+      <div class="kcard"><span class="kn bl">34</span><div class="kl">Famílias usando</div></div>
+      <div class="kcard"><span class="kn or">89%</span><div class="kl">Taxa de uso</div></div>
+      <div class="kcard"><span class="kn">8</span><div class="kl">Escolas conectadas</div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-title">📈 Uso da plataforma — 4 semanas</div>
+      <div class="bars"><div class="bar" style="height:55%"></div><div class="bar" style="height:70%"></div><div class="bar" style="height:60%"></div><div class="bar" style="height:95%"></div></div>
+      <div class="blabels"><span>Sem 1</span><span>Sem 2</span><span>Sem 3</span><span>Sem 4</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🗺️ Progresso por área</div>
+      <div class="pi"><div class="pi-hd"><span class="pn">Comunicação</span><span class="pp">73%</span></div><div class="progress-wrap"><div class="progress-fill" style="width:73%"></div></div></div>
+      <div class="pi"><div class="pi-hd"><span class="pn">Social</span><span class="pp">61%</span></div><div class="progress-wrap"><div class="progress-fill" style="width:61%"></div></div></div>
+      <div class="pi"><div class="pi-hd"><span class="pn">Motor</span><span class="pp">48%</span></div><div class="progress-wrap"><div class="progress-fill" style="width:48%"></div></div></div>
+      <div class="pi"><div class="pi-hd"><span class="pn">Sensorial</span><span class="pp">55%</span></div><div class="progress-wrap"><div class="progress-fill" style="width:55%"></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- PREF: Crianças -->
+<div class="screen" id="sc-pref-criancas">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('pref')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title">Crianças</div>
+  </div>
+  <div class="htabs" id="htabs-pref2"></div>
+  <div class="scroll-area has-tab padbot">
+    <div class="card" style="margin-top:12px">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Nome</th><th>Nível</th><th>Evolução</th><th>PDF</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Miguel Silva</strong><br><small style="color:var(--gy)">9 anos</small></td><td><span class="tag">N1</span></td><td>68%</td><td><button class="btn btn-g btn-sm" onclick="showToast('📄 PDF gerado!')">↓</button></td></tr>
+            <tr><td><strong>Ana Beatriz</strong><br><small style="color:var(--gy)">7 anos</small></td><td><span class="tag bl">N2</span></td><td>42%</td><td><button class="btn btn-g btn-sm" onclick="showToast('📄 PDF gerado!')">↓</button></td></tr>
+            <tr><td><strong>Lucas Pereira</strong><br><small style="color:var(--gy)">11 anos</small></td><td><span class="tag or">N3</span></td><td>55%</td><td><button class="btn btn-g btn-sm" onclick="showToast('📄 PDF gerado!')">↓</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PREF: Campanhas -->
+<div class="screen" id="sc-pref-campanhas">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('pref')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title">Campanhas</div>
+    <div class="topbar-actions"><button class="btn btn-g btn-sm" onclick="openModal('m-campanha')">+ Nova</button></div>
+  </div>
+  <div class="htabs" id="htabs-pref3"></div>
+  <div class="scroll-area has-tab padbot">
+    <div style="height:12px"></div>
+    <div class="banner"><h3>🎗️ Abril Azul 2026</h3><p>Mês de conscientização sobre o Transtorno do Espectro Autista. Saiba como participar.</p><div class="dots"><div class="dot on"></div><div class="dot"></div><div class="dot"></div></div></div>
+    <div class="banner" style="background:linear-gradient(135deg,#7c3aed,#2563eb)"><h3>📚 Semana da Inclusão Escolar</h3><p>Recursos e atividades para professores e famílias.</p><div class="dots"><div class="dot"></div><div class="dot on"></div><div class="dot"></div></div></div>
+    <div style="padding:0 12px"><button class="btn btn-g btn-full" onclick="openModal('m-campanha')">+ Criar nova campanha</button></div>
+  </div>
+</div>
+
+<!-- PREF: Materiais -->
+<div class="screen" id="sc-pref-materiais">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('pref')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title">Materiais</div>
+    <div class="topbar-actions"><button class="btn btn-g btn-sm" onclick="openModal('m-material')">+ Novo</button></div>
+  </div>
+  <div class="htabs" id="htabs-pref4"></div>
+  <div class="scroll-area has-tab padbot">
+    <div style="height:12px"></div>
+    <div class="content-row"><div class="cthumb" style="background:#fff7ed">📄</div><div class="cinfo"><div class="ct">Cartilha TEA para Famílias</div><div class="cs">PDF · 4.2 MB · Publicado</div></div><button class="btn btn-w btn-sm">↓</button></div>
+    <div class="content-row"><div class="cthumb" style="background:#eff6ff">📊</div><div class="cinfo"><div class="ct">Relatório Municipal 2025</div><div class="cs">Excel · 1.1 MB · Publicado</div></div><button class="btn btn-w btn-sm">↓</button></div>
+    <div style="padding:0 12px"><button class="btn btn-g btn-full" onclick="openModal('m-material')">+ Adicionar material</button></div>
+  </div>
+</div>
+
+<!-- PREF: Relatórios -->
+<div class="screen" id="sc-pref-relatorios">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('pref')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title">Relatórios</div>
+  </div>
+  <div class="htabs" id="htabs-pref5"></div>
+  <div class="scroll-area has-tab padbot">
+    <div class="card" style="margin-top:12px">
+      <div class="card-title">Exportar dados municipais</div>
+      <button class="btn btn-g btn-full" onclick="showToast('📊 Excel exportado!')">📊 Planilha Excel</button>
+      <button class="btn btn-bl btn-full" onclick="showToast('📄 PDF gerado!')">📄 Relatório em PDF</button>
+      <button class="btn btn-full" style="background:#7c3aed;color:#fff;margin-top:10px" onclick="showToast('📁 CSV exportado!')">📁 Exportar CSV</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREENS: FAMÍLIA
+════════════════════════════════════════════════ -->
+
+<!-- FAM: Home -->
+<div class="screen" id="sc-fam-home">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('fam')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title" style="color:var(--bl)">Painel da Família</div>
+    <div class="topbar-actions">
+      <button class="btn btn-w btn-sm" onclick="openModal('m-registro')">+ Registro</button>
+      <button onclick="showToast('1 novo conteúdo disponível!')" style="background:none;border:none;font-size:20px;cursor:pointer;position:relative">🔔<span style="position:absolute;top:0;right:0;width:7px;height:7px;background:#ef4444;border-radius:50%"></span></button>
+    </div>
+  </div>
+  <div class="htabs" id="htabs-fam"></div>
+  <div class="scroll-area has-tab padbot">
+    <div class="fhero">
+      <div class="fhero-top"><div class="fhero-ava">🧒</div><div><div class="fhero-name">Miguel Silva, 9 anos</div><div class="fhero-sub">TEA Nível 1 · Em acompanhamento<br>Terapeuta: Dr. Felipe Ramos</div></div></div>
+      <div><span class="pill">✅ Plano Ativo</span><span class="pill">📅 Sessão Qui 17h</span><span class="pill">🏆 72 XP</span></div>
+      <div class="hstats">
+        <div class="hstat"><span class="hv">68%</span><div class="hl">Evolução</div></div>
+        <div class="hstat"><span class="hv">24</span><div class="hl">Sessões</div></div>
+        <div class="hstat"><span class="hv">12</span><div class="hl">Conquistas</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📚 Conteúdo personalizado</div>
+      <div class="row"><div class="ava">🗣️</div><div class="row-info"><div class="rn">Comunicação com PECS</div><div class="rs">Fonoaudiologia · Recomendado</div></div><button class="btn btn-g btn-sm" onclick="showToast('Abrindo...')">Ver</button></div>
+      <div class="row"><div class="ava">🧩</div><div class="row-info"><div class="rn">Rotinas em casa</div><div class="rs">Psicologia · Novo</div></div><button class="btn btn-g btn-sm" onclick="showToast('Abrindo...')">Ver</button></div>
+    </div>
+    <div style="padding:0 12px"><button class="btn btn-g btn-full" onclick="openModal('m-registro')">+ Novo registro diário</button></div>
+  </div>
+</div>
+
+<!-- FAM: Evolução -->
+<div class="screen" id="sc-fam-evolucao">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('fam')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title" style="color:var(--bl)">Evolução</div>
+  </div>
+  <div class="htabs" id="htabs-fam2"></div>
+  <div class="scroll-area has-tab padbot">
+    <div class="ctabs" style="padding-top:12px"><div class="ctab on">Semanal</div><div class="ctab">Mensal</div><div class="ctab">Anual</div></div>
+    <div class="card">
+      <div class="card-title">📊 Progresso por área</div>
+      <div class="pi"><div class="pi-hd"><span class="pn">Comunicação</span><span class="pp">72%</span></div><div class="progress-wrap"><div class="progress-fill" style="width:72%"></div></div></div>
+      <div class="pi"><div class="pi-hd"><span class="pn">Interação social</span><span class="pp">58%</span></div><div class="progress-wrap"><div class="progress-fill" style="width:58%"></div></div></div>
+      <div class="pi"><div class="pi-hd"><span class="pn">Autonomia</span><span class="pp">81%</span></div><div class="progress-wrap"><div class="progress-fill" style="width:81%"></div></div></div>
+      <div class="pi"><div class="pi-hd"><span class="pn">Regulação emocional</span><span class="pp">44%</span></div><div class="progress-wrap"><div class="progress-fill" style="width:44%"></div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📅 Últimos registros</div>
+      <div class="row"><div class="ava">📝</div><div class="row-info"><div class="rn">Registro diário</div><div class="rs">Hoje · Comunicação melhorou</div></div><span class="tag">😊 Bom</span></div>
+      <div class="row"><div class="ava">🏥</div><div class="row-info"><div class="rn">Sessão terapêutica</div><div class="rs">Ontem · Dr. Felipe Ramos</div></div><span class="tag bl">Sessão</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- FAM: Trilhas -->
+<div class="screen" id="sc-fam-trilhas">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('fam')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title" style="color:var(--bl)">Trilhas</div>
+  </div>
+  <div class="htabs" id="htabs-fam3"></div>
+  <div class="scroll-area has-tab padbot">
+    <div style="height:12px"></div>
+    <div class="card">
+      <div class="card-title">🗣️ Comunicação e Linguagem</div>
+      <div class="progress-wrap" style="margin-bottom:6px"><div class="progress-fill" style="width:72%"></div></div>
+      <div style="font-size:12px;color:var(--gy);margin-bottom:12px">5 de 7 atividades concluídas</div>
+      <div class="row"><span style="font-size:18px">✅</span><div class="row-info"><div class="rn">Vocabulário básico</div></div></div>
+      <div class="row"><span style="font-size:18px">✅</span><div class="row-info"><div class="rn">Frases simples</div></div></div>
+      <div class="row"><span style="font-size:18px">🔵</span><div class="row-info"><div class="rn">Comunicação alternativa</div><div class="rs">Em andamento</div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🤝 Habilidades sociais</div>
+      <div class="progress-wrap" style="margin-bottom:6px"><div class="progress-fill" style="width:40%"></div></div>
+      <div style="font-size:12px;color:var(--gy)">2 de 5 atividades concluídas</div>
+    </div>
+  </div>
+</div>
+
+<!-- FAM: Conteúdos -->
+<div class="screen" id="sc-fam-conteudos">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('fam')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title" style="color:var(--bl)">Biblioteca</div>
+  </div>
+  <div class="htabs" id="htabs-fam4"></div>
+  <div class="scroll-area has-tab padbot">
+    <div class="ctabs" style="padding-top:12px"><div class="ctab on">Para mim</div><div class="ctab">Todos</div><div class="ctab">Vídeos</div></div>
+    <div class="content-row"><div class="cthumb">🗣️</div><div class="cinfo"><div class="ct">Comunicação com PECS</div><div class="cs">Fonoaudiologia · 12 min</div></div><button class="btn btn-g btn-sm" onclick="showToast('Abrindo...')">Ver</button></div>
+    <div class="content-row"><div class="cthumb">🧩</div><div class="cinfo"><div class="ct">Rotinas em casa</div><div class="cs">Psicologia · 8 min</div></div><button class="btn btn-g btn-sm" onclick="showToast('Abrindo...')">Ver</button></div>
+    <div class="content-row"><div class="cthumb">🤸</div><div class="cinfo"><div class="ct">Integração Sensorial</div><div class="cs">T. Ocupacional · Guia</div></div><button class="btn btn-g btn-sm" onclick="showToast('Abrindo...')">Ver</button></div>
+  </div>
+</div>
+
+<!-- FAM: Perfil -->
+<div class="screen" id="sc-fam-perfil">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('fam')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title" style="color:var(--bl)">Perfil da Criança</div>
+  </div>
+  <div class="htabs" id="htabs-fam5"></div>
+  <div class="scroll-area has-tab padbot">
+    <div class="card" style="margin-top:12px">
+      <div class="card-title">👶 Dados da criança</div>
+      <div class="fg"><label>Nome completo</label><input type="text" value="Miguel Silva"></div>
+      <div class="fg"><label>Idade</label><input type="number" value="9"></div>
+      <div class="fg"><label>Nível de suporte TEA</label>
+        <select><option selected>Nível 1 — Requer suporte</option><option>Nível 2 — Suporte substancial</option><option>Nível 3 — Suporte muito substancial</option></select>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">🎯 Maiores dificuldades</div>
+      <p style="font-size:13px;color:var(--gy);margin-bottom:10px">Selecione as áreas para receber conteúdo personalizado.</p>
+      <div class="chip-grid">
+        <div class="chip on" onclick="this.classList.toggle('on')">🗣️ Comunicação</div>
+        <div class="chip on" onclick="this.classList.toggle('on')">👥 Social</div>
+        <div class="chip" onclick="this.classList.toggle('on')">🤸 Motor</div>
+        <div class="chip" onclick="this.classList.toggle('on')">👁️ Sensorial</div>
+        <div class="chip" onclick="this.classList.toggle('on')">🧠 Cognitivo</div>
+        <div class="chip" onclick="this.classList.toggle('on')">😤 Comportamento</div>
+      </div>
+      <button class="btn btn-g btn-full" onclick="showToast('✅ Perfil salvo! Conteúdo personalizado sendo enviado...')">Salvar preferências</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     MODALS
+════════════════════════════════════════════════ -->
+<div class="modal-bg" id="m-registro"><div class="modal">
+  <div class="modal-title">📝 Novo registro diário</div>
+  <div class="modal-sub">Registre o comportamento e evolução de hoje.</div>
+  <div class="fg"><label>Como foi o dia?</label><select><option>😊 Muito bom</option><option>🙂 Bom</option><option>😐 Regular</option><option>😔 Difícil</option></select></div>
+  <div class="fg"><label>Observações</label><textarea rows="3" placeholder="Descreva comportamentos, avanços ou dificuldades..."></textarea></div>
+  <div class="fg"><label>Área de destaque</label><select><option>Comunicação</option><option>Social</option><option>Motor</option><option>Sensorial</option><option>Comportamento</option></select></div>
+  <button class="btn btn-g btn-full" onclick="closeModal('m-registro');showToast('✅ Registro salvo!')">💾 Salvar registro</button>
+  <button class="btn-cancel" onclick="closeModal('m-registro')">Cancelar</button>
+</div></div>
+
+<div class="modal-bg" id="m-crianca"><div class="modal">
+  <div class="modal-title">👶 Cadastrar criança</div>
+  <div class="modal-sub">Crie o perfil completo da criança.</div>
+  <div class="fg"><label>Nome completo</label><input type="text" placeholder="Nome da criança"></div>
+  <div class="fg"><label>Data de nascimento</label><input type="date"></div>
+  <div class="fg"><label>Nível de suporte TEA</label><select><option>Nível 1</option><option>Nível 2</option><option>Nível 3</option></select></div>
+  <div class="fg"><label>Responsável principal</label><input type="text" placeholder="Nome do responsável"></div>
+  <div class="fg"><label>Terapeuta responsável</label><input type="text" placeholder="Nome do profissional"></div>
+  <button class="btn btn-g btn-full" onclick="closeModal('m-crianca');showToast('✅ Criança cadastrada!')">💾 Salvar cadastro</button>
+  <button class="btn-cancel" onclick="closeModal('m-crianca')">Cancelar</button>
+</div></div>
+
+<div class="modal-bg" id="m-video"><div class="modal">
+  <div class="modal-title">🎬 Enviar vídeo terapêutico</div>
+  <div class="modal-sub">O arquivo vai direto para o Cloudinary; nada trafega pelo banco de dados.</div>
+  <div class="fg"><label>Título</label><input type="text" placeholder="Ex: Comunicação com PECS"></div>
+  <div class="fg"><label>Descrição</label><textarea rows="2" placeholder="Breve descrição do vídeo terapêutico."></textarea></div>
+  <div class="fg"><label>Especialidade</label><select><option value="">Selecione...</option><option>Fonoaudiologia</option><option>Neurologia</option><option>Nutrição</option><option>Psicologia</option><option>Terapia Ocupacional</option></select></div>
+  <div class="fg"><label>Arquivo de vídeo (.mp4, até 500 MB)</label><div class="file-area">⬆️ Clique para escolher arquivo<br><small>ou arraste aqui</small></div></div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:13px"><input type="checkbox" checked style="width:16px;height:16px;accent-color:var(--g)"> Publicar imediatamente <small style="color:var(--gy)">(LGPD)</small></div>
+  <button class="btn btn-g btn-full" onclick="closeModal('m-video');showToast('⬆️ Vídeo enviado!')">⬆️ Enviar vídeo</button>
+  <button class="btn-cancel" onclick="closeModal('m-video')">Cancelar</button>
+</div></div>
+
+<div class="modal-bg" id="m-conteudo"><div class="modal">
+  <div class="modal-title">📚 Adicionar conteúdo</div>
+  <div class="modal-sub">Novo artigo ou guia para a biblioteca terapêutica.</div>
+  <div class="fg"><label>Título</label><input type="text" placeholder="Ex: Comunicação Alternativa"></div>
+  <div class="fg"><label>Especialidade</label><select><option>Fonoaudiologia</option><option>Psicologia</option><option>Terapia Ocupacional</option><option>Neurologia</option></select></div>
+  <div class="fg"><label>Conteúdo</label><textarea rows="4" placeholder="Escreva o conteúdo aqui..."></textarea></div>
+  <button class="btn btn-g btn-full" onclick="closeModal('m-conteudo');showToast('✅ Conteúdo publicado!')">📤 Publicar</button>
+  <button class="btn-cancel" onclick="closeModal('m-conteudo')">Cancelar</button>
+</div></div>
+
+<div class="modal-bg" id="m-material"><div class="modal">
+  <div class="modal-title">📁 Adicionar material</div>
+  <div class="modal-sub">Upload de documento PDF ou Excel.</div>
+  <div class="fg"><label>Título</label><input type="text" placeholder="Ex: Protocolo de Avaliação"></div>
+  <div class="fg"><label>Tipo</label><select><option>PDF</option><option>Excel (XLSX)</option><option>Word (DOCX)</option></select></div>
+  <div class="fg"><label>Arquivo</label><div class="file-area">📎 Clique para escolher arquivo</div></div>
+  <button class="btn btn-g btn-full" onclick="closeModal('m-material');showToast('✅ Material publicado!')">📤 Publicar</button>
+  <button class="btn-cancel" onclick="closeModal('m-material')">Cancelar</button>
+</div></div>
+
+<div class="modal-bg" id="m-campanha"><div class="modal">
+  <div class="modal-title">📢 Nova campanha</div>
+  <div class="modal-sub">Crie um banner para a plataforma.</div>
+  <div class="fg"><label>Título</label><input type="text" placeholder="Ex: Abril Azul 2026"></div>
+  <div class="fg"><label>Descrição</label><textarea rows="2" placeholder="Breve descrição..."></textarea></div>
+  <div class="fg"><label>Cor do banner</label><select><option>Azul</option><option>Verde</option><option>Roxo</option></select></div>
+  <div class="fg"><label>Início</label><input type="date"></div>
+  <div class="fg"><label>Encerramento</label><input type="date"></div>
+  <button class="btn btn-g btn-full" onclick="closeModal('m-campanha');showToast('✅ Campanha criada!')">📢 Publicar</button>
+  <button class="btn-cancel" onclick="closeModal('m-campanha')">Cancelar</button>
+</div></div>
+
+<!-- ────────────────────────────────────────────────
+     JAVASCRIPT
+──────────────────────────────────────────────── -->
+<script>
+// ── DESKTOP SIDEBAR HELPER ──────────────────────
+function isDesktop() { return window.innerWidth >= 900; }
+
+function injectSidebar(screenId, role) {
+  const screen = document.getElementById(screenId);
+  if (!screen) return;
+  // Remove old sidebar if any
+  const old = screen.querySelector('.desktop-sidebar');
+  if (old) old.remove();
+  // Wrap content if not already wrapped
+  let content = screen.querySelector('.desktop-content');
+  if (!content) {
+    content = document.createElement('div');
+    content.className = 'desktop-content';
+    // Move all children except sidebar into content
+    while (screen.firstChild) content.appendChild(screen.firstChild);
+    screen.appendChild(content);
+  }
+
+  if (!isDesktop() || !role) return;
+
+  const cfg = ROLES[role];
+  const sidebar = document.createElement('div');
+  sidebar.className = 'desktop-sidebar';
+  sidebar.innerHTML = `
+    <div class="sidebar-brand">
+      <div class="logo-ic">💚</div>
+      Desenvolva<span style="color:var(--g)">TEA</span>
+    </div>
+    <nav class="sidebar-nav" id="sidebar-nav-${screenId}">
+      ${cfg.drawer.map(d => {
+        if (d.divider) return '<div class="ddiv" style="margin:6px 8px"></div>';
+        if (d.action === 'logout') return `<button class="sidebar-btn" onclick="doLogout()"><span class="sb-ic">${d.icon}</span>${d.label}</button>`;
+        return `<button class="sidebar-btn${d.screen===screenId?' on':''}" onclick="go('${d.screen}')"><span class="sb-ic">${d.icon}</span>${d.label}</button>`;
+      }).join('')}
+    </nav>
+    <div class="sidebar-footer">
+      <div style="font-size:11px;color:var(--gy);text-align:center">DesenvolvaTEA © 2026</div>
+    </div>
+  `;
+  screen.insertBefore(sidebar, screen.firstChild);
+}
+
+// ── CONFIG ──────────────────────────────────────
+const ROLES = {
+  admin: {
+    label: 'Painel Administrativo',
+    home: 'sc-admin-home',
+    tabs: [
+      { icon:'📊', label:'Início',     screen:'sc-admin-home' },
+      { icon:'👶', label:'Crianças',   screen:'sc-admin-criancas' },
+      { icon:'📚', label:'Conteúdo',   screen:'sc-admin-conteudos' },
+      { icon:'📋', label:'Relatórios', screen:'sc-admin-relatorios' },
+      { icon:'🚪', label:'Sair',       action:'logout' },
+    ],
+    htabs: [
+      { label:'📊 Dashboard',    screen:'sc-admin-home' },
+      { label:'👶 Crianças',     screen:'sc-admin-criancas' },
+      { label:'📚 Conteúdos',    screen:'sc-admin-conteudos' },
+      { label:'🎬 Vídeos',       screen:'sc-admin-videos' },
+      { label:'📁 Materiais',    screen:'sc-admin-materiais' },
+      { label:'📋 Relatórios',   screen:'sc-admin-relatorios' },
+    ],
+    drawer: [
+      { icon:'📊', label:'Dashboard',           screen:'sc-admin-home' },
+      { icon:'👶', label:'Crianças',             screen:'sc-admin-criancas' },
+      { icon:'📚', label:'Biblioteca',           screen:'sc-admin-conteudos' },
+      { icon:'🎬', label:'Vídeos terapêuticos',  screen:'sc-admin-videos' },
+      { icon:'📁', label:'Materiais',            screen:'sc-admin-materiais' },
+      { icon:'📋', label:'Relatórios',           screen:'sc-admin-relatorios' },
+      { divider: true },
+      { icon:'🚪', label:'Sair', action:'logout' },
+    ],
+  },
+  pref: {
+    label: 'Painel Municipal',
+    home: 'sc-pref-home',
+    tabs: [
+      { icon:'📊', label:'Visão geral', screen:'sc-pref-home' },
+      { icon:'👶', label:'Crianças',    screen:'sc-pref-criancas' },
+      { icon:'📢', label:'Campanhas',   screen:'sc-pref-campanhas' },
+      { icon:'📋', label:'Relatórios',  screen:'sc-pref-relatorios' },
+      { icon:'🚪', label:'Sair',        action:'logout' },
+    ],
+    htabs: [
+      { label:'📊 Visão Geral',  screen:'sc-pref-home' },
+      { label:'👶 Crianças',     screen:'sc-pref-criancas' },
+      { label:'📢 Campanhas',    screen:'sc-pref-campanhas' },
+      { label:'📁 Materiais',    screen:'sc-pref-materiais' },
+      { label:'📋 Relatórios',   screen:'sc-pref-relatorios' },
+    ],
+    drawer: [
+      { icon:'📊', label:'Visão geral',  screen:'sc-pref-home' },
+      { icon:'👶', label:'Crianças',     screen:'sc-pref-criancas' },
+      { icon:'📢', label:'Campanhas',    screen:'sc-pref-campanhas' },
+      { icon:'📁', label:'Materiais',    screen:'sc-pref-materiais' },
+      { icon:'📋', label:'Relatórios',   screen:'sc-pref-relatorios' },
+      { divider: true },
+      { icon:'🚪', label:'Sair', action:'logout' },
+    ],
+  },
+  fam: {
+    label: 'Painel da Família',
+    home: 'sc-fam-home',
+    tabs: [
+      { icon:'🏠', label:'Início',     screen:'sc-fam-home' },
+      { icon:'🗺️', label:'Trilha',     screen:'sc-fam-trilha' },
+      { icon:'🎮', label:'Atividades', screen:'sc-fam-atividades' },
+      { icon:'💬', label:'Fórum',      screen:'sc-fam-forum' },
+      { icon:'🤖', label:'IA',         screen:'sc-fam-chat' },
+    ],
+    htabs: [
+      { label:'🏠 Início',      screen:'sc-fam-home' },
+      { label:'🗺️ Trilha',      screen:'sc-fam-trilha' },
+      { label:'🎮 Atividades',  screen:'sc-fam-atividades' },
+      { label:'💬 Fórum',       screen:'sc-fam-forum' },
+      { label:'🤖 Chat IA',     screen:'sc-fam-chat' },
+      { label:'📚 Biblioteca',  screen:'sc-fam-biblioteca' },
+      { label:'📈 Evolução',    screen:'sc-fam-evolucao' },
+    ],
+    drawer: [
+      { icon:'🏠', label:'Início',          screen:'sc-fam-home' },
+      { icon:'🗺️', label:'Trilha',          screen:'sc-fam-trilha' },
+      { icon:'🎮', label:'Atividades',      screen:'sc-fam-atividades' },
+      { icon:'💬', label:'Fórum',           screen:'sc-fam-forum' },
+      { icon:'🤖', label:'Chat IA',         screen:'sc-fam-chat' },
+      { icon:'📚', label:'Biblioteca',      screen:'sc-fam-biblioteca' },
+      { icon:'📈', label:'Evolução',        screen:'sc-fam-evolucao' },
+      { divider: true },
+      { icon:'🚪', label:'Sair', action:'logout' },
+    ],
+  },
+};
+
+const USERS = {
+  'admin-demo@desenvolvatea.com':      { role:'admin' },
+  'prefeitura-demo@desenvolvatea.com': { role:'pref'  },
+  'familia-demo@desenvolvatea.com':    { role:'fam'   },
+  'admin@desenvolvatea.com':           { role:'admin' },
+};
+
+let currentRole = null;
+let currentScreen = 'sc-landing';
+
+// ── SCREEN NAVIGATION ───────────────────────────
+function go(id) {
+  document.getElementById(currentScreen)?.classList.remove('active');
+  document.getElementById(id)?.classList.add('active');
+  const sa = document.getElementById(id)?.querySelector('.scroll-area');
+  if (sa) sa.scrollTop = 0;
+  currentScreen = id;
+  updateTabbar();
+  // Init screens on navigation
+  if (id === 'sc-fam-atividades') setTimeout(initAtividades, 100);
+}
+
+function updateTabbar() {
+  const tb = document.getElementById('tabbar');
+  if (!currentRole) { tb.classList.remove('visible'); return; }
+  const role = ROLES[currentRole];
+  if (!role) { tb.classList.remove('visible'); return; }
+  // Hide on landing/login
+  if (currentScreen === 'sc-landing' || currentScreen === 'sc-login') {
+    tb.classList.remove('visible'); return;
+  }
+  tb.classList.add('visible');
+  tb.innerHTML = role.tabs.map(t => {
+    const isActive = t.screen === currentScreen;
+    if (t.action === 'logout') {
+      return `<button class="tabbar-btn" onclick="doLogout()"><span class="ti">${t.icon}</span>${t.label}</button>`;
+    }
+    return `<button class="tabbar-btn${isActive?' on':''}" onclick="go('${t.screen}')"><span class="ti">${t.icon}</span>${t.label}</button>`;
+  }).join('');
+
+  // Sync all htabs inside current screen
+  syncHtabs();
+}
+
+function syncHtabs() {
+  if (!currentRole) return;
+  const role = ROLES[currentRole];
+  // Find all htab containers in the active screen and populate them
+  const activeScreen = document.getElementById(currentScreen);
+  if (!activeScreen) return;
+  const htabEl = activeScreen.querySelector('.htabs');
+  if (!htabEl || htabEl.children.length > 0) return; // already populated
+  htabEl.innerHTML = role.htabs.map(h =>
+    `<button class="htab${h.screen===currentScreen?' on':''}" onclick="go('${h.screen}')">${h.label}</button>`
+  ).join('');
+}
+
+// Re-render htabs on every navigation
+const _go = go;
+window.go = function(id) {
+  _go(id);
+  // Always re-populate the htabs of the target screen (clear first)
+  if (!currentRole) return;
+  const role = ROLES[currentRole];
+  const targetScreen = document.getElementById(id);
+  if (!targetScreen) return;
+  const htabEl = targetScreen.querySelector('.htabs');
+  if (htabEl) {
+    htabEl.innerHTML = role.htabs.map(h =>
+      `<button class="htab${h.screen===id?' on':''}" onclick="go('${h.screen}')">${h.label}</button>`
+    ).join('');
+  }
+  // Inject sidebar on desktop
+  injectSidebar(id, currentRole);
+};
+
+// ── LOGIN ────────────────────────────────────────
+function fill(email) {
+  document.getElementById('lEmail').value = email;
+  document.getElementById('lPass').value = 'senha123';
+}
+
+function doLogin() {
+  const email = document.getElementById('lEmail').value.trim().toLowerCase();
+  const pass  = document.getElementById('lPass').value;
+  const user  = USERS[email];
+  if (user && pass === 'senha123') {
+    currentRole = user.role;
+    go(ROLES[user.role].home);
+    showToast('✅ Bem-vindo ao DesenvolvaTEA!');
+  } else {
+    showToast('❌ E-mail ou senha incorretos.');
+  }
+}
+
+function doLogout() {
+  currentRole = null;
+  document.getElementById('lEmail').value = '';
+  document.getElementById('lPass').value = '';
+  go('sc-login');
+  showToast('Até logo! 👋');
+}
+
+// ── DRAWER ───────────────────────────────────────
+function openDrawer(role) {
+  const cfg = ROLES[role];
+  document.getElementById('drawerRole').textContent = cfg.label;
+  const el = document.getElementById('drawerItems');
+  el.innerHTML = cfg.drawer.map(d => {
+    if (d.divider) return '<div class="ddiv"></div>';
+    if (d.action === 'logout') return `<button class="ditem" onclick="closeDrawer();doLogout()"><span class="di">${d.icon}</span>${d.label}</button>`;
+    return `<button class="ditem" onclick="closeDrawer();go('${d.screen}')"><span class="di">${d.icon}</span>${d.label}</button>`;
+  }).join('');
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('drawerBg').classList.add('open');
+}
+
+function closeDrawer() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('drawerBg').classList.remove('open');
+}
+
+// ── MODALS ───────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-bg').forEach(bg => {
+  bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open'); });
+});
+
+// ── TOAST ────────────────────────────────────────
+let _tt;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(_tt);
+  _tt = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── CTAB CLICKS ─────────────────────────────────
+document.addEventListener('click', e => {
+  const ct = e.target.closest('.ctab');
+  if (ct) {
+    ct.closest('.ctabs')?.querySelectorAll('.ctab').forEach(c => c.classList.remove('on'));
+    ct.classList.add('on');
+  }
+});
+
+// ── DESKTOP RESIZE HANDLER ───────────────────────
+let _resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(_resizeTimer);
+  _resizeTimer = setTimeout(() => {
+    if (currentRole) {
+      injectSidebar(currentScreen, currentRole);
+    }
+  }, 120);
+});
+
+// ── LANDING SCROLL HELPER ────────────────────────
+function scrollTo(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({behavior:'smooth'});
+}
+
+// ── ATIVIDADES INTERATIVAS ───────────────────────
+let currentAtiv = null;
+
+function initAtividades() {
+  document.getElementById('ativ-menu').style.display = 'block';
+  document.getElementById('ativ-game').style.display = 'none';
+}
+
+function voltarMenu() {
+  currentAtiv = null;
+  document.getElementById('ativ-menu').style.display = 'block';
+  document.getElementById('ativ-game').style.display = 'none';
+}
+
+function startAtiv(tipo) {
+  currentAtiv = tipo;
+  document.getElementById('ativ-menu').style.display = 'none';
+  document.getElementById('ativ-game').style.display = 'block';
+  const el = document.getElementById('ativ-game-content');
+
+  if (tipo === 'memoria') renderMemoria(el);
+  else if (tipo === 'cores')  renderCores(el);
+  else if (tipo === 'emocoes') renderEmocoes(el);
+  else if (tipo === 'contagem') renderContagem(el);
+  else if (tipo === 'respiracao') renderRespiracao(el);
+  else if (tipo === 'rotina') renderRotina(el);
+}
+
+/* ── JOGO DE MEMÓRIA ── */
+const EMOJI_PAIRS = ['🐶','🐱','🐸','🦊','🐻','🦁','🐧','🦋'];
+let memCards = [], memFlipped = [], memMatched = 0, memLock = false, memMoves = 0;
+
+function renderMemoria(el) {
+  el.innerHTML = `
+    <div style="font-family:var(--display);font-size:18px;font-weight:700;margin-bottom:4px;color:var(--tinta)">🧩 Jogo de Memória</div>
+    <p style="font-size:12px;color:var(--gy);margin-bottom:14px;line-height:1.5">Encontre todos os pares! Treina <strong>cognição</strong> e <strong>atenção sustentada</strong>.</p>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div id="mem-msg" style="font-size:14px;font-weight:600;color:var(--tinta)">Encontre os pares!</div>
+      <div id="mem-moves" style="font-size:13px;color:var(--gy)">0 jogadas</div>
+    </div>
+    <div id="mem-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></div>
+    <button onclick="initMemoryGame()" style="margin-top:14px;width:100%;padding:10px;border:1.5px solid var(--bdr);border-radius:10px;background:none;font-size:13px;font-weight:600;cursor:pointer;color:var(--tinta)">🔄 Reiniciar</button>
+  `;
+  initMemoryGame();
+}
+
+function initMemoryGame() {
+  const pairs = [...EMOJI_PAIRS,...EMOJI_PAIRS].sort(()=>Math.random()-.5);
+  memCards=[]; memFlipped=[]; memMatched=0; memLock=false; memMoves=0;
+  const grid = document.getElementById('mem-grid');
+  if(!grid) return;
+  grid.innerHTML = pairs.map((e,i)=>`
+    <div class="mem-card" id="mc${i}" onclick="flipCard(${i},'${e}')">
+      <div class="mem-front">?</div>
+      <div class="mem-back">${e}</div>
+    </div>`).join('');
+  const msg = document.getElementById('mem-msg');
+  const mov = document.getElementById('mem-moves');
+  if(msg) msg.textContent = 'Encontre os pares!';
+  if(mov) mov.textContent = '0 jogadas';
+}
+
+function flipCard(idx, emoji) {
+  if(memLock) return;
+  const card = document.getElementById('mc'+idx);
+  if(!card || card.classList.contains('flipped')||card.classList.contains('matched')) return;
+  card.classList.add('flipped');
+  memFlipped.push({idx,emoji,card});
+  if(memFlipped.length===2){
+    memLock=true; memMoves++;
+    const movEl = document.getElementById('mem-moves');
+    if(movEl) movEl.textContent=memMoves+' jogadas';
+    if(memFlipped[0].emoji===memFlipped[1].emoji){
+      memFlipped.forEach(c=>c.card.classList.add('matched'));
+      memMatched++; memFlipped=[]; memLock=false;
+      if(memMatched===EMOJI_PAIRS.length){
+        const msgEl = document.getElementById('mem-msg');
+        if(msgEl) msgEl.textContent='🎉 Parabéns! Você completou!';
+        showToast('🧩 Jogo concluído! +10 XP');
+      }
+    } else {
+      setTimeout(()=>{ memFlipped.forEach(c=>c.card.classList.remove('flipped')); memFlipped=[]; memLock=false; },900);
+    }
+  }
+}
+
+/* ── SEQUÊNCIA DE CORES ── */
+const CORES_LIST = ['#ef4444','#3b82f6','#22c55e','#f59e0b','#a855f7'];
+const CORES_NOMES = ['Vermelho','Azul','Verde','Amarelo','Roxo'];
+let coresSeq = [], coresInput = [], coresRodada = 1, coresOk = false;
+
+function renderCores(el) {
+  el.innerHTML = `
+    <div style="font-family:var(--display);font-size:18px;font-weight:700;margin-bottom:4px;color:var(--tinta)">🎨 Sequência de Cores</div>
+    <p style="font-size:12px;color:var(--gy);margin-bottom:14px;line-height:1.5">Observe a sequência e repita na ordem certa. Treina <strong>atenção</strong> e <strong>memória de trabalho</strong>.</p>
+    <div id="cores-status" style="text-align:center;font-size:14px;font-weight:600;color:var(--tinta);margin-bottom:12px">Rodada 1 — Observe!</div>
+    <div id="cores-display" style="display:flex;justify-content:center;gap:10px;margin-bottom:20px;height:50px;align-items:center"></div>
+    <div id="cores-btns" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+    <div id="cores-msg" style="margin-top:14px;text-align:center;font-size:13px;font-weight:600;color:var(--gd)"></div>
+    <button onclick="startCores()" style="margin-top:14px;width:100%;padding:10px;border:1.5px solid var(--bdr);border-radius:10px;background:none;font-size:13px;font-weight:600;cursor:pointer;color:var(--tinta)">🔄 Reiniciar</button>
+  `;
+  startCores();
+}
+
+function startCores() {
+  coresSeq = []; coresInput = []; coresRodada = 1;
+  document.getElementById('cores-msg').textContent = '';
+  nextRodadaCores();
+}
+
+function nextRodadaCores() {
+  coresInput = [];
+  const novo = Math.floor(Math.random()*CORES_LIST.length);
+  coresSeq.push(novo);
+  document.getElementById('cores-status').textContent = `Rodada ${coresRodada} — Observe!`;
+  document.getElementById('cores-btns').style.pointerEvents = 'none';
+  exibirSeqCores(0);
+}
+
+function exibirSeqCores(i) {
+  const disp = document.getElementById('cores-display');
+  if(!disp) return;
+  disp.innerHTML = '';
+  if(i >= coresSeq.length) {
+    document.getElementById('cores-status').textContent = `Agora repita! (${coresSeq.length} ${coresSeq.length===1?'cor':'cores'})`;
+    renderBtnsCores();
+    document.getElementById('cores-btns').style.pointerEvents = 'all';
+    return;
+  }
+  disp.innerHTML = `<div style="width:50px;height:50px;border-radius:12px;background:${CORES_LIST[coresSeq[i]]};box-shadow:0 4px 12px rgba(0,0,0,.2)"></div>`;
+  setTimeout(()=>exibirSeqCores(i+1), 900);
+}
+
+function renderBtnsCores() {
+  const b = document.getElementById('cores-btns');
+  if(!b) return;
+  b.innerHTML = CORES_LIST.map((c,i)=>`
+    <button onclick="escolherCor(${i})" style="padding:14px;border-radius:10px;border:none;background:${c};color:#fff;font-weight:700;font-size:14px;cursor:pointer;transition:transform .1s;box-shadow:0 2px 8px rgba(0,0,0,.15)">${CORES_NOMES[i]}</button>
+  `).join('');
+}
+
+function escolherCor(i) {
+  coresInput.push(i);
+  const pos = coresInput.length - 1;
+  if(coresInput[pos] !== coresSeq[pos]) {
+    document.getElementById('cores-msg').textContent = '❌ Errou! Tente de novo.';
+    document.getElementById('cores-btns').style.pointerEvents = 'none';
+    setTimeout(startCores, 1500);
+    return;
+  }
+  if(coresInput.length === coresSeq.length) {
+    coresRodada++;
+    document.getElementById('cores-msg').textContent = `✅ Correto! Próxima rodada...`;
+    document.getElementById('cores-btns').style.pointerEvents = 'none';
+    if(coresRodada > 5) { document.getElementById('cores-msg').textContent = '🏆 Você completou 5 rodadas! +8 XP'; showToast('🎨 Sequência concluída! +8 XP'); return; }
+    setTimeout(nextRodadaCores, 1200);
+  }
+}
+
+/* ── RECONHEÇA A EMOÇÃO ── */
+const EMOCOES = [
+  { emoji:'😊', nome:'Alegria',   situacao:'Miguel recebeu um presente de aniversário.', opcoes:['Alegria','Tristeza','Raiva','Surpresa'], certa:0 },
+  { emoji:'😢', nome:'Tristeza',  situacao:'O cachorrinho da Ana foi embora para o veterinário.', opcoes:['Alegria','Tristeza','Medo','Raiva'], certa:1 },
+  { emoji:'😠', nome:'Raiva',     situacao:'Pedro tentou encaixar a peça várias vezes e ela caiu de novo.', opcoes:['Alegria','Surpresa','Raiva','Medo'], certa:2 },
+  { emoji:'😨', nome:'Medo',      situacao:'Lucas ouviu um trovão muito alto à noite.', opcoes:['Tristeza','Medo','Alegria','Raiva'], certa:1 },
+  { emoji:'😲', nome:'Surpresa',  situacao:'A professora anunciou um passeio para amanhã.', opcoes:['Tristeza','Raiva','Alegria','Surpresa'], certa:3 },
+  { emoji:'🤗', nome:'Carinho',   situacao:'A mamãe deu um abraço apertado antes de dormir.', opcoes:['Medo','Carinho','Tristeza','Raiva'], certa:1 },
+];
+let emoIdx = 0, emoPontos = 0;
+
+function renderEmocoes(el) {
+  emoIdx = 0; emoPontos = 0;
+  el.innerHTML = `
+    <div style="font-family:var(--display);font-size:18px;font-weight:700;margin-bottom:4px;color:var(--tinta)">😊 Reconheça a Emoção</div>
+    <p style="font-size:12px;color:var(--gy);margin-bottom:14px;line-height:1.5">Leia a situação e escolha qual emoção a criança está sentindo. Treina <strong>habilidades sociais</strong>.</p>
+    <div id="emo-content"></div>
+  `;
+  proximaEmocao();
+}
+
+function proximaEmocao() {
+  const ec = document.getElementById('emo-content');
+  if(!ec) return;
+  if(emoIdx >= EMOCOES.length) {
+    ec.innerHTML = `
+      <div style="text-align:center;padding:20px;background:var(--gl);border-radius:16px">
+        <div style="font-size:48px;margin-bottom:8px">🏆</div>
+        <div style="font-family:var(--display);font-size:20px;font-weight:700;color:var(--gd);margin-bottom:4px">${emoPontos} de ${EMOCOES.length} acertos!</div>
+        <div style="font-size:13px;color:var(--gy);margin-bottom:16px">Ótimo trabalho reconhecendo emoções!</div>
+        <button onclick="startAtiv('emocoes')" class="btn btn-g" style="width:100%">🔄 Jogar de novo</button>
+      </div>`;
+    showToast(`😊 Concluído! ${emoPontos}/${EMOCOES.length} acertos · +12 XP`);
+    return;
+  }
+  const e = EMOCOES[emoIdx];
+  ec.innerHTML = `
+    <div style="text-align:center;margin-bottom:16px">
+      <div style="font-size:64px;margin-bottom:8px">${e.emoji}</div>
+      <div style="font-size:11px;font-weight:700;color:var(--gy);letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px">Situação ${emoIdx+1} de ${EMOCOES.length}</div>
+      <div style="background:var(--w);border:1px solid var(--bdr);border-radius:14px;padding:14px;font-size:14px;color:var(--tinta);line-height:1.6;margin-bottom:16px">"${e.situacao}"</div>
+      <div style="font-size:13px;font-weight:600;color:var(--tinta);margin-bottom:10px">O que a criança está sentindo?</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      ${e.opcoes.map((o,i)=>`<button onclick="escolherEmocao(${i},${e.certa})" style="padding:13px;border:1.5px solid var(--bdr);border-radius:10px;background:var(--w);font-size:14px;font-weight:600;cursor:pointer;color:var(--tinta);transition:all .15s">${o}</button>`).join('')}
+    </div>
+    <div id="emo-feedback" style="margin-top:12px;text-align:center;font-size:13px;font-weight:600;min-height:20px"></div>
+  `;
+}
+
+function escolherEmocao(escolha, certa) {
+  const btns = document.querySelectorAll('#emo-content button');
+  btns.forEach(b => b.disabled = true);
+  const feedback = document.getElementById('emo-feedback');
+  if(escolha === certa) {
+    emoPontos++;
+    btns[escolha].style.background = '#d1fae5';
+    btns[escolha].style.borderColor = '#22c55e';
+    if(feedback) feedback.innerHTML = '<span style="color:#16a34a">✅ Correto!</span>';
+  } else {
+    btns[escolha].style.background = '#fee2e2';
+    btns[escolha].style.borderColor = '#ef4444';
+    btns[certa].style.background = '#d1fae5';
+    btns[certa].style.borderColor = '#22c55e';
+    if(feedback) feedback.innerHTML = '<span style="color:#dc2626">❌ Não foi dessa vez.</span>';
+  }
+  emoIdx++;
+  setTimeout(proximaEmocao, 1400);
+}
+
+/* ── CONTA E ESCOLHE ── */
+function renderContagem(el) {
+  el.innerHTML = `
+    <div style="font-family:var(--display);font-size:18px;font-weight:700;margin-bottom:4px;color:var(--tinta)">🔢 Conta e Escolhe</div>
+    <p style="font-size:12px;color:var(--gy);margin-bottom:14px;line-height:1.5">Conte os objetos e escolha o número certo. Treina <strong>cognição numérica</strong>.</p>
+    <div id="cont-content"></div>
+  `;
+  proximaContagem(0, 0);
+}
+
+function proximaContagem(rodada, pontos) {
+  const cc = document.getElementById('cont-content');
+  if(!cc) return;
+  const totalRodadas = 5;
+  if(rodada >= totalRodadas) {
+    cc.innerHTML = `
+      <div style="text-align:center;padding:20px;background:var(--gl);border-radius:16px">
+        <div style="font-size:48px;margin-bottom:8px">🏆</div>
+        <div style="font-family:var(--display);font-size:20px;font-weight:700;color:var(--gd);margin-bottom:4px">${pontos} de ${totalRodadas} acertos!</div>
+        <button onclick="startAtiv('contagem')" class="btn btn-g" style="width:100%;margin-top:12px">🔄 Jogar de novo</button>
+      </div>`;
+    showToast(`🔢 Concluído! +10 XP`);
+    return;
+  }
+  const emojis = ['🍎','🌟','🐶','🦋','⚽','🌺','🎈','🍦'];
+  const obj = emojis[Math.floor(Math.random()*emojis.length)];
+  const qtd = Math.floor(Math.random()*8)+1;
+  // Create wrong options
+  const opcs = new Set([qtd]);
+  while(opcs.size < 4) { opcs.add(Math.floor(Math.random()*10)+1); }
+  const opcsList = [...opcs].sort(()=>Math.random()-.5);
+
+  cc.innerHTML = `
+    <div style="text-align:center;margin-bottom:16px">
+      <div style="font-size:11px;font-weight:700;color:var(--gy);letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px">Rodada ${rodada+1} de ${totalRodadas} · ${pontos} acertos</div>
+      <div style="background:var(--w);border:1px solid var(--bdr);border-radius:14px;padding:16px;font-size:28px;line-height:1.6;letter-spacing:4px;margin-bottom:16px;word-break:break-all">${obj.repeat(qtd)}</div>
+      <div style="font-size:14px;font-weight:600;color:var(--tinta);margin-bottom:12px">Quantos ${obj} você vê?</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      ${opcsList.map(n=>`<button onclick="respContagem(${n},${qtd},${rodada},${pontos})" style="padding:16px;border:1.5px solid var(--bdr);border-radius:10px;background:var(--w);font-size:22px;font-weight:700;cursor:pointer;color:var(--tinta);font-family:var(--display)">${n}</button>`).join('')}
+    </div>
+    <div id="cont-feedback" style="margin-top:12px;text-align:center;font-size:13px;font-weight:600;min-height:20px"></div>
+  `;
+}
+
+function respContagem(escolha, certa, rodada, pontos) {
+  const btns = document.querySelectorAll('#cont-content button');
+  btns.forEach(b => { b.disabled=true; if(parseInt(b.textContent)===certa){b.style.background='#d1fae5';b.style.borderColor='#22c55e';} });
+  const feedback = document.getElementById('cont-feedback');
+  const acertou = escolha === certa;
+  if(!acertou && feedback) {
+    btns.forEach(b=>{ if(parseInt(b.textContent)===escolha){ b.style.background='#fee2e2'; b.style.borderColor='#ef4444'; } });
+    feedback.innerHTML = `<span style="color:#dc2626">❌ Era ${certa}!</span>`;
+  } else if(feedback) {
+    feedback.innerHTML = `<span style="color:#16a34a">✅ Correto!</span>`;
+  }
+  setTimeout(()=>proximaContagem(rodada+1, pontos+(acertou?1:0)), 1200);
+}
+
+/* ── RESPIRAÇÃO 4-7-8 ── */
+let respTimer = null;
+function renderRespiracao(el) {
+  if(respTimer) clearInterval(respTimer);
+  el.innerHTML = `
+    <div style="font-family:var(--display);font-size:18px;font-weight:700;margin-bottom:4px;color:var(--tinta)">🧘 Respiração 4-7-8</div>
+    <p style="font-size:12px;color:var(--gy);margin-bottom:20px;line-height:1.5">Uma técnica de regulação sensorial. Respire junto com a animação — ajuda a <strong>acalmar o sistema nervoso</strong>.</p>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:16px">
+      <div id="resp-circle" style="width:120px;height:120px;border-radius:50%;background:var(--gl);border:4px solid var(--gd);display:flex;align-items:center;justify-content:center;font-size:40px;transition:all 1s ease;box-shadow:0 0 0 0 rgba(26,170,126,.3)">😮‍💨</div>
+      <div id="resp-label" style="font-family:var(--display);font-size:22px;font-weight:700;color:var(--gd)">Inspire</div>
+      <div id="resp-count" style="font-size:48px;font-weight:700;color:var(--tinta);font-family:var(--display);min-width:60px;text-align:center">4</div>
+      <div id="resp-instrucao" style="font-size:13px;color:var(--gy);text-align:center;line-height:1.5">Inspire pelo nariz contando até 4</div>
+      <div id="resp-ciclo" style="font-size:12px;color:var(--gy)">Ciclo 1 de 4</div>
+      <button onclick="startRespiracao()" class="btn btn-g" style="width:100%;max-width:240px">▶ Iniciar</button>
+    </div>
+  `;
+}
+
+function startRespiracao() {
+  if(respTimer) clearInterval(respTimer);
+  const fases = [
+    {label:'Inspire', instrucao:'Inspire pelo nariz lentamente...', dur:4, emoji:'😮‍💨', scale:'1.3', shadow:'0 0 0 20px rgba(26,170,126,.15)'},
+    {label:'Segure', instrucao:'Segure o ar...', dur:7, emoji:'😶', scale:'1.3', shadow:'0 0 0 30px rgba(26,170,126,.08)'},
+    {label:'Expire', instrucao:'Expire lentamente pela boca...', dur:8, emoji:'😤', scale:'1', shadow:'0 0 0 0 rgba(26,170,126,.0)'},
+  ];
+  let ciclo = 0, faseIdx = 0, seg = fases[0].dur;
+  const totalCiclos = 4;
+
+  function tick() {
+    const f = fases[faseIdx];
+    const circ = document.getElementById('resp-circle');
+    const lbl  = document.getElementById('resp-label');
+    const cnt  = document.getElementById('resp-count');
+    const inst = document.getElementById('resp-instrucao');
+    const cicEl= document.getElementById('resp-ciclo');
+    if(!circ) { clearInterval(respTimer); return; }
+    lbl.textContent  = f.label;
+    cnt.textContent  = seg;
+    inst.textContent = f.instrucao;
+    cicEl.textContent= `Ciclo ${ciclo+1} de ${totalCiclos}`;
+    circ.style.transform = `scale(${f.scale})`;
+    circ.style.boxShadow = f.shadow;
+    circ.textContent = f.emoji;
+    seg--;
+    if(seg < 0) {
+      faseIdx++;
+      if(faseIdx >= fases.length) {
+        faseIdx = 0; ciclo++;
+        if(ciclo >= totalCiclos) {
+          clearInterval(respTimer);
+          lbl.textContent = '🎉 Concluído!';
+          cnt.textContent = '';
+          inst.textContent = 'Ótimo trabalho! Você completou 4 ciclos de respiração.';
+          showToast('🧘 Respiração concluída! +5 XP');
+          return;
+        }
+      }
+      seg = fases[faseIdx].dur;
+    }
+  }
+  tick();
+  respTimer = setInterval(tick, 1000);
+}
+
+/* ── ROTINA VISUAL ── */
+const ROTINA_TAREFAS = [
+  {emoji:'🛁', label:'Tomar banho'},
+  {emoji:'🦷', label:'Escovar os dentes'},
+  {emoji:'👕', label:'Se vestir'},
+  {emoji:'🍳', label:'Comer o café da manhã'},
+  {emoji:'🎒', label:'Preparar a mochila'},
+  {emoji:'📚', label:'Hora de estudar'},
+  {emoji:'🧹', label:'Arrumar o quarto'},
+  {emoji:'🛏️', label:'Hora de dormir'},
+];
+let rotinaMarcadas = new Set();
+
+function renderRotina(el) {
+  rotinaMarcadas = new Set();
+  el.innerHTML = `
+    <div style="font-family:var(--display);font-size:18px;font-weight:700;margin-bottom:4px;color:var(--tinta)">📋 Minha Rotina de Hoje</div>
+    <p style="font-size:12px;color:var(--gy);margin-bottom:14px;line-height:1.5">Marque as tarefas que você já fez hoje. Rotina estruturada ajuda na <strong>autonomia</strong>.</p>
+    <div id="rotina-progresso" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--gy)">Progresso</span><span id="rot-pct" style="color:var(--gd);font-weight:700">0%</span></div>
+      <div class="progress-wrap"><div id="rot-bar" class="progress-fill" style="width:0%;transition:width .4s"></div></div>
+    </div>
+    <div id="rotina-list" style="display:flex;flex-direction:column;gap:8px">
+      ${ROTINA_TAREFAS.map((t,i)=>`
+        <div id="rot-${i}" onclick="toggleRotina(${i})" style="display:flex;align-items:center;gap:12px;padding:13px 14px;background:var(--w);border:1.5px solid var(--bdr);border-radius:12px;cursor:pointer;transition:all .15s">
+          <div style="width:40px;height:40px;background:var(--pedra);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">${t.emoji}</div>
+          <div style="flex:1;font-size:14px;font-weight:600;color:var(--tinta)">${t.label}</div>
+          <div id="rot-check-${i}" style="width:24px;height:24px;border-radius:6px;border:2px solid var(--bdr);display:flex;align-items:center;justify-content:center;font-size:14px;transition:all .15s"></div>
+        </div>`).join('')}
+    </div>
+    <div id="rot-fim" style="display:none;margin-top:16px;text-align:center;padding:16px;background:var(--gl);border-radius:14px">
+      <div style="font-size:32px;margin-bottom:6px">🏆</div>
+      <div style="font-family:var(--display);font-size:16px;font-weight:700;color:var(--gd)">Rotina completa! +6 XP</div>
+    </div>
+  `;
+}
+
+function toggleRotina(i) {
+  const item = document.getElementById(`rot-${i}`);
+  const check = document.getElementById(`rot-check-${i}`);
+  if(rotinaMarcadas.has(i)) {
+    rotinaMarcadas.delete(i);
+    item.style.background = 'var(--w)';
+    item.style.borderColor = 'var(--bdr)';
+    check.style.background = '';
+    check.style.borderColor = 'var(--bdr)';
+    check.textContent = '';
+  } else {
+    rotinaMarcadas.add(i);
+    item.style.background = 'var(--gl)';
+    item.style.borderColor = 'var(--gd)';
+    check.style.background = 'var(--gd)';
+    check.style.borderColor = 'var(--gd)';
+    check.textContent = '✓';
+    check.style.color = '#fff';
+    check.style.fontWeight = '700';
+  }
+  const pct = Math.round(rotinaMarcadas.size / ROTINA_TAREFAS.length * 100);
+  document.getElementById('rot-pct').textContent = pct + '%';
+  document.getElementById('rot-bar').style.width = pct + '%';
+  if(pct === 100) {
+    document.getElementById('rot-fim').style.display = 'block';
+    showToast('📋 Rotina completa! +6 XP');
+  } else {
+    document.getElementById('rot-fim').style.display = 'none';
+  }
+}
+
+// ── FÓRUM ──────────────────────────────────────
+let forumPosts = [
+  { id:1, tipo:'duvida', autor:'Mãe da Bia', avatar:'👩', texto:'Minha filha de 5 anos tem muita dificuldade de dormir. Alguém passou por isso e tem alguma dica que ajudou?', tempo:'há 2h', curtidas:14, respostas:3 },
+  { id:2, tipo:'relato', autor:'Pai do Theo', avatar:'👨', texto:'Quero compartilhar que depois de 3 meses usando a trilha de comunicação, o Theo já está usando 10 palavras novas! Muito grato à equipe e a essa comunidade 💚', tempo:'há 5h', curtidas:31, respostas:7 },
+  { id:3, tipo:'dica', autor:'Família Santos', avatar:'🏠', texto:'Dica que funcionou para nós: cronograma visual com fotos reais do dia a dia, não de figuras genéricas. Fez toda a diferença na rotina da manhã!', tempo:'há 1d', curtidas:22, respostas:5 },
+  { id:4, tipo:'duvida', autor:'Vovó Maria', avatar:'👵', texto:'Como explico para as outras crianças da escola o que é TEA? Meu neto está com dificuldade de fazer amigos.', tempo:'há 1d', curtidas:9, respostas:4 },
+  { id:5, tipo:'dica', autor:'Mãe da Sofia', avatar:'🌸', texto:'Para crises sensoriais em supermercados: fones de ouvido com música favorita da criança + lista visual das compras para ela acompanhar. Zero crise nos últimos 2 meses!', tempo:'há 2d', curtidas:45, respostas:11 },
+];
+let forumFiltro = 'todos';
+let forumCurtidas = new Set();
+
+function renderForumPosts() {
+  const el = document.getElementById('forum-list');
+  if(!el) return;
+  const lista = forumFiltro === 'todos' ? forumPosts : forumPosts.filter(p => p.tipo === forumFiltro);
+  const tipoLabel = { duvida:'❓ Dúvida', relato:'💚 Relato', dica:'💡 Dica' };
+  const tipoCor = { duvida:'var(--bll)', relato:'var(--gl)', dica:'var(--ambar-l)' };
+  const tipoTexto = { duvida:'var(--bl)', relato:'var(--gd)', dica:'#92400e' };
+  el.innerHTML = lista.length === 0
+    ? '<p style="text-align:center;color:var(--gy);font-size:13px;padding:24px 0">Nenhuma publicação nesta categoria ainda.</p>'
+    : lista.map(p => `
+      <div style="background:var(--w);border:1px solid var(--bdr);border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.04)">
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:10px">
+          <div style="width:36px;height:36px;border-radius:50%;background:var(--pedra);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">${p.avatar}</div>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:700;color:var(--tinta)">${p.autor}</div>
+            <div style="font-size:11px;color:var(--gy)">${p.tempo}</div>
+          </div>
+          <span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:${tipoCor[p.tipo]};color:${tipoTexto[p.tipo]}">${tipoLabel[p.tipo]}</span>
+        </div>
+        <p style="font-size:14px;color:var(--tinta);line-height:1.65;margin-bottom:12px">${p.texto}</p>
+        <div style="display:flex;gap:16px;align-items:center">
+          <button onclick="curtirPost(${p.id})" style="background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:${forumCurtidas.has(p.id)?'#ef4444':'var(--gy)'}">
+            ${forumCurtidas.has(p.id)?'❤️':'🤍'} <span id="curtidas-${p.id}">${p.curtidas}</span>
+          </button>
+          <button onclick="showToast('💬 Respostas em breve!')" style="background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--gy)">
+            💬 ${p.respostas}
+          </button>
+          <button onclick="showToast('🔗 Link copiado!')" style="background:none;border:none;cursor:pointer;font-size:13px;color:var(--gy);margin-left:auto">↗ Compartilhar</button>
+        </div>
+      </div>`).join('');
+}
+
+function curtirPost(id) {
+  const post = forumPosts.find(p => p.id === id);
+  if(!post) return;
+  if(forumCurtidas.has(id)) {
+    forumCurtidas.delete(id);
+    post.curtidas--;
+  } else {
+    forumCurtidas.add(id);
+    post.curtidas++;
+  }
+  renderForumPosts();
+}
+
+function filterForum(tipo, el) {
+  forumFiltro = tipo;
+  document.querySelectorAll('.ctab').forEach(c => c.classList.remove('on'));
+  if(el) el.classList.add('on');
+  renderForumPosts();
+}
+
+function publicarPost() {
+  const texto = document.getElementById('forum-texto').value.trim();
+  const tipo  = document.getElementById('forum-tipo').value;
+  if(!texto) { showToast('❌ Escreva alguma coisa antes de publicar.'); return; }
+  const novo = {
+    id: Date.now(),
+    tipo, texto,
+    autor: 'Você',
+    avatar: '🌟',
+    tempo: 'agora',
+    curtidas: 0,
+    respostas: 0,
+  };
+  forumPosts.unshift(novo);
+  document.getElementById('forum-texto').value = '';
+  closeModal('m-forum-post');
+  filterForum(forumFiltro, null);
+  showToast('✅ Publicado na comunidade! 💚');
+}
+
+// Inicializa fórum ao entrar na tela
+document.addEventListener('click', e => {
+  // trigger forum render on tab navigation
+});
+// Render forum when screen becomes active via go()
+const _goOrig = window.go;
+window.go = function(id) {
+  _goOrig(id);
+  if(id === 'sc-fam-forum') setTimeout(renderForumPosts, 50);
+  if(id === 'sc-fam-atividades') setTimeout(initAtividades, 50);
+};
+
+// ── AI CHAT ──────────────────────────────────────
+const AI_RESPONSES = {
+  'fala':     'Atrasos na fala no TEA são comuns. O fonoaudiólogo com especialização em TEA é fundamental. Em casa, nomeie objetos do cotidiano constantemente, use cartões de imagem (PECS) e estabeleça rotinas de leitura com livros ilustrados. Evite falar pela criança — crie pausas para ela tentar se expressar.',
+  'sono':     'Problemas de sono afetam até 80% das crianças com TEA e podem causar regressão no tratamento. Rotina rígida de horários, quarto escuro e silencioso, evitar telas 1h antes de dormir, e melatonina (sob orientação médica) são as estratégias mais eficazes.',
+  'aliment':  'Seletividade alimentar é uma comorbidade frequente. Introduza novos alimentos gradualmente, sempre ao lado de favoritos. Nunca force — pode criar aversão. A terapia de integração sensorial com o TO ajuda muito quando há sensibilidade a texturas.',
+  'crise':    'Durante uma crise sensorial: reduza estímulos (luz, som, pessoas), fale com voz calma e baixa, ofereça objeto de conforto. Não tente "racionalizar" durante a crise — espere a janela de regulação fechar. Documente gatilhos para o terapeuta.',
+  'rotina':   'A rotina é um dos pilares do tratamento do TEA. Use cronograma visual com imagens ou pictogramas. Antecipe mudanças com antecedência. Mantenha horários consistentes de refeição, terapia e sono — isso reduz ansiedade e facilita a memória de hábitos.',
+  'default':  'Entendo sua dúvida sobre o tratamento do TEA. Posso ajudar com informações sobre fala e comunicação, sono, alimentação, crises sensoriais, rotina e estratégias em casa. Me conte um pouco mais sobre o que está acontecendo com a criança.'
+};
+
+function aiSend() {
+  const inp = document.getElementById('ai-input');
+  const msg = inp.value.trim();
+  if(!msg) return;
+  inp.value='';
+  const log = document.getElementById('ai-log');
+  log.innerHTML += `<div class="ai-msg user"><div class="ai-bubble">${msg}</div></div>`;
+  log.scrollTop = log.scrollHeight;
+  setTimeout(()=>{
+    const lc = msg.toLowerCase();
+    let resp = AI_RESPONSES.default;
+    if(lc.includes('fala')||lc.includes('comuni')) resp = AI_RESPONSES['fala'];
+    else if(lc.includes('sono')||lc.includes('dormir')) resp = AI_RESPONSES['sono'];
+    else if(lc.includes('aliment')||lc.includes('comid')||lc.includes('comer')) resp = AI_RESPONSES['aliment'];
+    else if(lc.includes('crise')||lc.includes('sensori')||lc.includes('birra')) resp = AI_RESPONSES['crise'];
+    else if(lc.includes('rotina')||lc.includes('horário')||lc.includes('agenda')) resp = AI_RESPONSES['rotina'];
+    log.innerHTML += `<div class="ai-msg bot"><div class="ai-avatar">🤖</div><div class="ai-bubble">${resp}</div></div>`;
+    log.scrollTop = log.scrollHeight;
+  }, 800);
+}
+
+// ── ONBOARDING ────────────────────────────────────
+let onbStep = 1;
+function onbNext() {
+  const steps = document.querySelectorAll('.onb-step');
+  if(onbStep < steps.length) {
+    steps[onbStep-1].style.display='none';
+    steps[onbStep].style.display='block';
+    onbStep++;
+    document.getElementById('onb-progress').style.width = (onbStep/steps.length*100)+'%';
+  } else {
+    showToast('✅ Perfil criado! Trilha personalizada pronta.');
+    go('sc-fam-trilha');
+  }
+}
+</script>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN: TRILHA TERAPÊUTICA (família)
+════════════════════════════════════════════════ -->
+<div class="screen" id="sc-fam-trilha">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('fam')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title">Trilha Terapêutica</div>
+    <button onclick="showToast('Progresso salvo!')" style="background:none;border:none;font-size:20px;cursor:pointer">⭐</button>
+  </div>
+  <div class="htabs" id="htabs-fam-trilha"></div>
+  <div class="scroll-area has-tab padbot">
+    <!-- Progresso geral -->
+    <div style="background:var(--gd);padding:16px 14px;margin:12px;border-radius:16px;color:#fff">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div><div style="font-size:11px;opacity:.7;font-weight:600;letter-spacing:.04em;text-transform:uppercase">Miguel · Nível 1</div><div style="font-family:var(--display);font-size:18px;font-weight:700;margin-top:2px">Semana 12 de 24</div></div>
+        <div style="text-align:right"><div style="font-family:var(--display);font-size:28px;font-weight:700">68%</div><div style="font-size:11px;opacity:.7">concluído</div></div>
+      </div>
+      <div style="background:rgba(255,255,255,.2);border-radius:99px;height:8px"><div style="width:68%;height:100%;background:#fff;border-radius:99px"></div></div>
+    </div>
+
+    <!-- Áreas -->
+    <div class="section-header"><h2>Áreas em tratamento</h2></div>
+    <div class="kgrid" style="grid-template-columns:1fr 1fr;margin-bottom:4px">
+      <div class="kcard" onclick="showToast('Abrindo atividades de fala...')">
+        <div style="font-size:24px;margin-bottom:6px">🗣️</div>
+        <span class="kn" style="font-size:18px">80%</span>
+        <div class="kl">Comunicação</div>
+        <div style="margin-top:8px"><div class="progress-wrap"><div class="progress-fill" style="width:80%"></div></div></div>
+      </div>
+      <div class="kcard" onclick="showToast('Abrindo atividades cognitivas...')">
+        <div style="font-size:24px;margin-bottom:6px">🧠</div>
+        <span class="kn bl" style="font-size:18px">55%</span>
+        <div class="kl">Cognição</div>
+        <div style="margin-top:8px"><div class="progress-wrap"><div class="progress-fill" style="width:55%;background:linear-gradient(90deg,#2d4bc7,#5b74e8)"></div></div></div>
+      </div>
+      <div class="kcard" onclick="go('sc-fam-atividades')">
+        <div style="font-size:24px;margin-bottom:6px">🧩</div>
+        <span class="kn" style="font-size:18px;color:var(--ambar)">50%</span>
+        <div class="kl">Memória</div>
+        <div style="margin-top:8px"><div class="progress-wrap"><div class="progress-fill" style="width:50%;background:linear-gradient(90deg,var(--ambar),#d97706)"></div></div></div>
+      </div>
+      <div class="kcard" onclick="showToast('Abrindo atividades motoras...')">
+        <div style="font-size:24px;margin-bottom:6px">🏃</div>
+        <span class="kn or" style="font-size:18px">30%</span>
+        <div class="kl">Motricidade</div>
+        <div style="margin-top:8px"><div class="progress-wrap"><div class="progress-fill" style="width:30%;background:linear-gradient(90deg,#f97316,#ea580c)"></div></div></div>
+      </div>
+    </div>
+
+    <!-- Atividades de hoje -->
+    <div class="section-header" style="margin-top:8px"><h2>Atividades de hoje</h2><button class="see-all" onclick="showToast('Ver todas as atividades')">Ver todas</button></div>
+
+    <div class="content-row" style="cursor:pointer" onclick="showToast('✅ Atividade marcada como concluída! +5 XP')">
+      <div class="cthumb" style="background:var(--gl)">🗣️</div>
+      <div class="cinfo">
+        <div style="font-weight:700;font-size:14px;color:var(--tinta)">Nomear 5 objetos da sala</div>
+        <div style="font-size:12px;color:var(--gy);margin-top:2px">Comunicação · 10 min</div>
+        <div class="progress-wrap" style="margin-top:6px"><div class="progress-fill" style="width:100%"></div></div>
+      </div>
+      <span class="tag">✓ Feito</span>
+    </div>
+    <div class="content-row" style="cursor:pointer" onclick="go('sc-fam-atividades')">
+      <div class="cthumb" style="background:var(--ambar-l)">🧩</div>
+      <div class="cinfo">
+        <div style="font-weight:700;font-size:14px;color:var(--tinta)">Jogo de memória (4 pares)</div>
+        <div style="font-size:12px;color:var(--gy);margin-top:2px">Cognição · 15 min</div>
+        <div class="progress-wrap" style="margin-top:6px"><div class="progress-fill" style="width:0%"></div></div>
+      </div>
+      <span class="tag or">Pendente</span>
+    </div>
+    <div class="content-row" style="cursor:pointer" onclick="showToast('Abrindo vídeo de motricidade...')">
+      <div class="cthumb" style="background:var(--bll)">🎥</div>
+      <div class="cinfo">
+        <div style="font-weight:700;font-size:14px;color:var(--tinta)">Vídeo: Coordenação motora fina</div>
+        <div style="font-size:12px;color:var(--gy);margin-top:2px">Motricidade · 8 min</div>
+        <div class="progress-wrap" style="margin-top:6px"><div class="progress-fill" style="width:0%;background:linear-gradient(90deg,#2d4bc7,#5b74e8)"></div></div>
+      </div>
+      <span class="tag bl">Novo</span>
+    </div>
+    <div class="content-row" style="cursor:pointer" onclick="showToast('Abrindo exercício de respiração...')">
+      <div class="cthumb" style="background:#fce7f3">🧘</div>
+      <div class="cinfo">
+        <div style="font-weight:700;font-size:14px;color:var(--tinta)">Regulação sensorial</div>
+        <div style="font-size:12px;color:var(--gy);margin-top:2px">Sensorial · 5 min</div>
+        <div class="progress-wrap" style="margin-top:6px"><div class="progress-fill" style="width:0%;background:linear-gradient(90deg,#ec4899,#be185d)"></div></div>
+      </div>
+      <span class="tag or">Pendente</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN: ATIVIDADES INTERATIVAS
+════════════════════════════════════════════════ -->
+<div class="screen" id="sc-fam-atividades">
+  <div class="topbar">
+    <button onclick="go('sc-fam-trilha')" style="background:none;border:none;font-size:20px;cursor:pointer">←</button>
+    <div class="topbar-title">🎮 Atividades</div>
+    <button onclick="showToast('💡 Novas atividades toda semana!')" style="background:none;border:none;font-size:20px;cursor:pointer">⭐</button>
+  </div>
+  <div class="htabs" id="htabs-fam-atividades"></div>
+  <div class="scroll-area has-tab padbot" id="ativ-scroll">
+    <!-- Selector de atividade -->
+    <div id="ativ-menu">
+      <div style="padding:14px 14px 6px">
+        <div style="font-size:12px;font-weight:700;color:var(--gy);letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px">Escolha uma atividade</div>
+      </div>
+
+      <!-- Memória -->
+      <div class="content-row" style="cursor:pointer;margin-bottom:0" onclick="startAtiv('memoria')">
+        <div class="cthumb" style="background:var(--ambar-l)">🧩</div>
+        <div class="cinfo">
+          <div style="font-weight:700;font-size:14px;color:var(--tinta)">Jogo de Memória</div>
+          <div style="font-size:12px;color:var(--gy)">Cognição · 8 pares de emojis · +10 XP</div>
+        </div><span class="tag or">Jogar</span>
+      </div>
+
+      <!-- Sequência de cores -->
+      <div class="content-row" style="cursor:pointer;margin-bottom:0" onclick="startAtiv('cores')">
+        <div class="cthumb" style="background:var(--bll)">🎨</div>
+        <div class="cinfo">
+          <div style="font-weight:700;font-size:14px;color:var(--tinta)">Sequência de Cores</div>
+          <div style="font-size:12px;color:var(--gy)">Atenção e percepção visual · +8 XP</div>
+        </div><span class="tag bl">Jogar</span>
+      </div>
+
+      <!-- Reconhecimento emocional -->
+      <div class="content-row" style="cursor:pointer;margin-bottom:0" onclick="startAtiv('emocoes')">
+        <div class="cthumb" style="background:#fce7f3">😊</div>
+        <div class="cinfo">
+          <div style="font-weight:700;font-size:14px;color:var(--tinta)">Reconheça a Emoção</div>
+          <div style="font-size:12px;color:var(--gy)">Social e emocional · Situações do dia a dia · +12 XP</div>
+        </div><span class="tag">Jogar</span>
+      </div>
+
+      <!-- Contagem e quantidade -->
+      <div class="content-row" style="cursor:pointer;margin-bottom:0" onclick="startAtiv('contagem')">
+        <div class="cthumb" style="background:var(--gl)">🔢</div>
+        <div class="cinfo">
+          <div style="font-weight:700;font-size:14px;color:var(--tinta)">Conta e Escolhe</div>
+          <div style="font-size:12px;color:var(--gy)">Cognição numérica · Objetos visuais · +10 XP</div>
+        </div><span class="tag">Jogar</span>
+      </div>
+
+      <div style="padding:14px 14px 4px">
+        <div style="font-size:12px;font-weight:700;color:var(--gy);letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px">Exercícios guiados</div>
+      </div>
+
+      <!-- Respiração -->
+      <div class="content-row" style="cursor:pointer;margin-bottom:0" onclick="startAtiv('respiracao')">
+        <div class="cthumb" style="background:#f0fdf4">🧘</div>
+        <div class="cinfo">
+          <div style="font-weight:700;font-size:14px;color:var(--tinta)">Respiração 4-7-8</div>
+          <div style="font-size:12px;color:var(--gy)">Regulação sensorial · Animação guiada · +5 XP</div>
+        </div><span class="tag">Iniciar</span>
+      </div>
+
+      <!-- Rotina visual -->
+      <div class="content-row" style="cursor:pointer;margin-bottom:0" onclick="startAtiv('rotina')">
+        <div class="cthumb" style="background:var(--ambar-l)">📋</div>
+        <div class="cinfo">
+          <div style="font-weight:700;font-size:14px;color:var(--tinta)">Minha Rotina de Hoje</div>
+          <div style="font-size:12px;color:var(--gy)">Autonomia · Marque as tarefas concluídas · +6 XP</div>
+        </div><span class="tag or">Iniciar</span>
+      </div>
+
+    </div><!-- /ativ-menu -->
+
+    <!-- Área de jogo (inicialmente oculta) -->
+    <div id="ativ-game" style="display:none;padding:14px">
+      <button onclick="voltarMenu()" style="background:none;border:none;color:var(--gd);font-weight:700;font-size:13px;cursor:pointer;margin-bottom:12px;padding:0">← Voltar ao menu</button>
+      <div id="ativ-game-content"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN: FÓRUM DA COMUNIDADE
+════════════════════════════════════════════════ -->
+<div class="screen" id="sc-fam-forum">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('fam')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title">💬 Fórum</div>
+    <button onclick="openModal('m-forum-post')" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--gd)">✏️</button>
+  </div>
+  <div class="htabs" id="htabs-fam-forum"></div>
+  <div class="scroll-area has-tab padbot">
+
+    <!-- Categorias -->
+    <div class="ctabs" style="padding-top:10px">
+      <button class="ctab on" onclick="filterForum('todos',this)">Todos</button>
+      <button class="ctab" onclick="filterForum('duvida',this)">❓ Dúvidas</button>
+      <button class="ctab" onclick="filterForum('relato',this)">💚 Relatos</button>
+      <button class="ctab" onclick="filterForum('dica',this)">💡 Dicas</button>
+    </div>
+
+    <!-- Posts -->
+    <div id="forum-list" style="padding:0 12px"></div>
+
+    <!-- FAB nova pergunta -->
+    <div style="padding:8px 12px">
+      <button onclick="openModal('m-forum-post')" class="btn btn-g btn-full">✏️ Fazer uma pergunta</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal: novo post no fórum -->
+<div class="modal-bg" id="m-forum-post"><div class="modal">
+  <div class="modal-title">✏️ Nova publicação</div>
+  <div class="modal-sub">Compartilhe com a comunidade DesenvolvaTEA.</div>
+  <div class="fg">
+    <label>Tipo</label>
+    <select id="forum-tipo">
+      <option value="duvida">❓ Dúvida</option>
+      <option value="relato">💚 Relato</option>
+      <option value="dica">💡 Dica</option>
+    </select>
+  </div>
+  <div class="fg">
+    <label>Mensagem</label>
+    <textarea id="forum-texto" rows="4" placeholder="Escreva aqui sua dúvida, relato ou dica para a comunidade..."></textarea>
+  </div>
+  <button class="btn btn-g btn-full" onclick="publicarPost()">📤 Publicar</button>
+  <button class="btn-cancel" onclick="closeModal('m-forum-post')">Cancelar</button>
+</div></div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN: CHAT IA
+════════════════════════════════════════════════ -->
+<div class="screen" id="sc-fam-chat">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('fam')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title">🤖 Assistente IA</div>
+    <div style="width:8px;height:8px;background:#22c55e;border-radius:50%;margin-right:4px"></div>
+  </div>
+  <div class="htabs" id="htabs-fam-chat"></div>
+  <div id="ai-log" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--pedra)">
+    <div class="ai-msg bot">
+      <div class="ai-avatar">🤖</div>
+      <div class="ai-bubble">Olá! Sou o assistente do DesenvolvaTEA. Estou aqui para ajudar com dúvidas sobre o tratamento do TEA — atraso de fala, rotina, alimentação, crises sensoriais, sono e muito mais.<br><br>Como posso ajudar hoje?</div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-left:36px">
+      <button onclick="document.getElementById('ai-input').value='Como lidar com atraso na fala?';aiSend()" style="background:var(--gl);color:var(--gd);border:none;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:600;cursor:pointer">🗣️ Atraso na fala</button>
+      <button onclick="document.getElementById('ai-input').value='Meu filho não dorme bem';aiSend()" style="background:var(--gl);color:var(--gd);border:none;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:600;cursor:pointer">😴 Problemas de sono</button>
+      <button onclick="document.getElementById('ai-input').value='Como lidar com crise sensorial?';aiSend()" style="background:var(--gl);color:var(--gd);border:none;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:600;cursor:pointer">🌀 Crises sensoriais</button>
+      <button onclick="document.getElementById('ai-input').value='Criança recusa comida';aiSend()" style="background:var(--gl);color:var(--gd);border:none;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:600;cursor:pointer">🍽️ Alimentação</button>
+    </div>
+  </div>
+  <div style="padding:10px 12px;background:var(--w);border-top:1px solid var(--bdr);display:flex;gap:8px;flex-shrink:0">
+    <input id="ai-input" type="text" placeholder="Pergunte sobre o tratamento..." onkeydown="if(event.key==='Enter')aiSend()"
+      style="flex:1;padding:11px 14px;border:1.5px solid var(--bdr);border-radius:24px;font-size:14px;outline:none;font-family:inherit;background:var(--pedra)">
+    <button onclick="aiSend()" style="width:42px;height:42px;background:var(--gd);border:none;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">➤</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN: BIBLIOTECA TERAPÊUTICA
+════════════════════════════════════════════════ -->
+<div class="screen" id="sc-fam-biblioteca">
+  <div class="topbar">
+    <button class="hamburger-btn" onclick="openDrawer('fam')" style="background:none;border:none;font-size:22px;cursor:pointer">☰</button>
+    <div class="topbar-title">📚 Biblioteca</div>
+    <button onclick="showToast('Busca em breve')" style="background:none;border:none;font-size:20px;cursor:pointer">🔍</button>
+  </div>
+  <div class="htabs" id="htabs-fam-biblioteca"></div>
+  <div class="scroll-area has-tab padbot">
+    <div class="ctabs" style="padding-top:10px">
+      <button class="ctab on">Todos</button>
+      <button class="ctab">🎥 Vídeos</button>
+      <button class="ctab">📄 Guias</button>
+      <button class="ctab">🧘 Rotinas</button>
+      <button class="ctab">🍽️ Alimentação</button>
+    </div>
+
+    <!-- Destaque -->
+    <div style="margin:0 12px 12px;background:linear-gradient(135deg,var(--gd),var(--g));border-radius:16px;padding:18px;color:#fff;cursor:pointer" onclick="showToast('🎥 Abrindo vídeo...')">
+      <div style="font-size:11px;font-weight:700;opacity:.7;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">Destaque da semana</div>
+      <div style="font-family:var(--display);font-size:17px;font-weight:700;margin-bottom:6px">Rotinas visuais que realmente funcionam</div>
+      <div style="font-size:12px;opacity:.8">Por Dra. Carla Mendes, Terapeuta Ocupacional · 18 min</div>
+      <div style="margin-top:12px;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.2);padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600">▶ Assistir agora</div>
+    </div>
+
+    <div class="section-header"><h2>Conteúdos recentes</h2></div>
+    <div class="content-row" style="cursor:pointer" onclick="showToast('🎥 Abrindo vídeo...')">
+      <div class="cthumb" style="background:#fce7f3">🎥</div>
+      <div class="cinfo">
+        <div style="font-weight:700;font-size:14px;color:var(--tinta)">Exercícios de maxilar para fala</div>
+        <div style="font-size:12px;color:var(--gy);margin-top:2px">Fonoaudiologia · 12 min</div>
+      </div><span class="tag">Vídeo</span>
+    </div>
+    <div class="content-row" style="cursor:pointer" onclick="showToast('📄 Abrindo guia...')">
+      <div class="cthumb" style="background:var(--ambar-l)">📄</div>
+      <div class="cinfo">
+        <div style="font-weight:700;font-size:14px;color:var(--tinta)">Guia de introdução alimentar no TEA</div>
+        <div style="font-size:12px;color:var(--gy);margin-top:2px">Nutrição · PDF · 8 páginas</div>
+      </div><span class="tag or">Guia</span>
+    </div>
+    <div class="content-row" style="cursor:pointer" onclick="showToast('🎥 Abrindo vídeo...')">
+      <div class="cthumb" style="background:var(--bll)">🏃</div>
+      <div class="cinfo">
+        <div style="font-weight:700;font-size:14px;color:var(--tinta)">Desenvolvimento muscular e psicomotricidade</div>
+        <div style="font-size:12px;color:var(--gy);margin-top:2px">Fisioterapia · 20 min</div>
+      </div><span class="tag bl">Vídeo</span>
+    </div>
+    <div class="content-row" style="cursor:pointer" onclick="showToast('📄 Abrindo guia...')">
+      <div class="cthumb" style="background:var(--gl)">🧘</div>
+      <div class="cinfo">
+        <div style="font-weight:700;font-size:14px;color:var(--tinta)">Regulação sensorial em casa</div>
+        <div style="font-size:12px;color:var(--gy);margin-top:2px">Terapia Ocupacional · PDF</div>
+      </div><span class="tag">Guia</span>
+    </div>
+    <div class="content-row" style="cursor:pointer" onclick="showToast('🎥 Abrindo vídeo...')">
+      <div class="cthumb" style="background:#fce7f3">😴</div>
+      <div class="cinfo">
+        <div style="font-weight:700;font-size:14px;color:var(--tinta)">Higiene do sono para crianças TEA</div>
+        <div style="font-size:12px;color:var(--gy);margin-top:2px">Neurologia · 15 min</div>
+      </div><span class="tag">Vídeo</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN: ONBOARDING (novo cadastro)
+════════════════════════════════════════════════ -->
+<div class="screen" id="sc-onboarding">
+  <div class="topbar">
+    <div class="topbar-title">✨ Personalizar perfil</div>
+    <button onclick="go('sc-login')" style="background:none;border:none;font-size:13px;color:var(--gy);cursor:pointer">Pular</button>
+  </div>
+  <div class="scroll-area">
+    <!-- Progress bar -->
+    <div style="height:4px;background:var(--bdr);flex-shrink:0">
+      <div id="onb-progress" class="progress-fill" style="width:25%;transition:width .4s"></div>
+    </div>
+    <div style="padding:22px 16px">
+
+      <!-- Step 1 -->
+      <div class="onb-step">
+        <div style="font-family:var(--display);font-size:22px;font-weight:700;margin-bottom:6px;color:var(--tinta)">Sobre a criança</div>
+        <p style="color:var(--gy);font-size:13px;margin-bottom:20px;line-height:1.5">Essas informações personalizam a trilha terapêutica e o conteúdo da plataforma.</p>
+        <div class="fg"><label>Nome da criança</label><input type="text" placeholder="Ex: Miguel"></div>
+        <div class="fg"><label>Data de nascimento</label><input type="date"></div>
+        <div class="fg"><label>Nível do espectro (TEA)</label>
+          <select>
+            <option>Selecione...</option>
+            <option>Nível 1 — Leve (precisa de pouco suporte)</option>
+            <option>Nível 2 — Moderado (precisa de suporte substancial)</option>
+            <option>Nível 3 — Severo (precisa de muito suporte)</option>
+          </select>
+        </div>
+        <button class="btn btn-g btn-full" onclick="onbNext()">Próximo →</button>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="onb-step" style="display:none">
+        <div style="font-family:var(--display);font-size:22px;font-weight:700;margin-bottom:6px;color:var(--tinta)">Comorbidades</div>
+        <p style="color:var(--gy);font-size:13px;margin-bottom:20px;line-height:1.5">Selecione os desafios presentes. Isso ajusta a trilha e os conteúdos recomendados.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px">
+          <div class="onb-chip" onclick="this.classList.toggle('on')">🗣️ Atraso de fala</div>
+          <div class="onb-chip" onclick="this.classList.toggle('on')">🍽️ Seletividade alimentar</div>
+          <div class="onb-chip" onclick="this.classList.toggle('on')">😴 Distúrbio do sono</div>
+          <div class="onb-chip" onclick="this.classList.toggle('on')">🏃 Psicomotricidade</div>
+          <div class="onb-chip" onclick="this.classList.toggle('on')">🧠 Déficit cognitivo</div>
+          <div class="onb-chip" onclick="this.classList.toggle('on')">🌀 Hipersensibilidade</div>
+          <div class="onb-chip" onclick="this.classList.toggle('on')">👁️ Visual</div>
+          <div class="onb-chip" onclick="this.classList.toggle('on')">🦷 Maxilar/mastigação</div>
+        </div>
+        <button class="btn btn-g btn-full" onclick="onbNext()">Próximo →</button>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="onb-step" style="display:none">
+        <div style="font-family:var(--display);font-size:22px;font-weight:700;margin-bottom:6px;color:var(--tinta)">Profissionais</div>
+        <p style="color:var(--gy);font-size:13px;margin-bottom:20px;line-height:1.5">Quais especialidades a criança já tem ou precisa?</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px">
+          <div class="onb-chip" onclick="this.classList.toggle('on')">🗣️ Fonoaudiólogo</div>
+          <div class="onb-chip" onclick="this.classList.toggle('on')">🧩 ABA</div>
+          <div class="onb-chip" onclick="this.classList.toggle('on')">🧠 Psicólogo</div>
+          <div class="onb-chip" onclick="this.classList.toggle('on')">🏃 Fisioterapeuta</div>
+          <div class="onb-chip" onclick="this.classList.toggle('on')">✋ Terapeuta Ocupacional</div>
+          <div class="onb-chip" onclick="this.classList.toggle('on')">👨‍⚕️ Neurologista</div>
+          <div class="onb-chip" onclick="this.classList.toggle('on')">🍏 Nutricionista</div>
+          <div class="onb-chip" onclick="this.classList.toggle('on')">🏫 Psicopedagogo</div>
+        </div>
+        <button class="btn btn-g btn-full" onclick="onbNext()">Próximo →</button>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="onb-step" style="display:none">
+        <div style="font-family:var(--display);font-size:22px;font-weight:700;margin-bottom:6px;color:var(--tinta)">Tudo pronto! 🎉</div>
+        <p style="color:var(--gy);font-size:13px;margin-bottom:20px;line-height:1.5">Com base no perfil informado, montamos a trilha terapêutica personalizada da criança.</p>
+        <div style="background:var(--gl);border-radius:14px;padding:16px;margin-bottom:16px">
+          <div style="font-weight:700;font-size:14px;color:var(--gd);margin-bottom:10px">Trilha criada para Miguel:</div>
+          <div style="display:flex;flex-direction:column;gap:7px">
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span>🗣️</span> 12 atividades de comunicação e fala</div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span>🧩</span> 8 jogos de memória e cognição</div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span>🏃</span> 6 exercícios de psicomotricidade</div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span>🎥</span> 10 vídeos terapêuticos selecionados</div>
+          </div>
+        </div>
+        <button class="btn btn-g btn-full" onclick="onbNext()">Acessar minha trilha →</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+<!-- ════════════════════════════════════════════════
+     SCREEN: CHECKLIST DE SINAIS — a primeira porta
+════════════════════════════════════════════════ -->
+<div class="screen" id="sc-checklist">
+  <nav class="land-nav">
+    <button onclick="go('sc-landing')" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--gy)">←</button>
+    <div class="logo" style="font-size:15px"><div class="logo-ic" style="width:28px;height:28px;font-size:12px">💚</div>Desenvolva<span style="color:var(--g)">TEA</span></div>
+    <div style="width:32px"></div>
+  </nav>
+
+  <div class="scroll-area" style="background:var(--pedra)">
+
+    <!-- Intro -->
+    <div style="padding:28px 20px 0">
+      <div class="badge" style="margin-bottom:14px">🔍 Identificação precoce</div>
+      <h1 style="font-family:var(--display);font-size:26px;font-weight:700;color:var(--tinta);line-height:1.2;margin-bottom:10px">
+        Você percebeu algo diferente<br>no desenvolvimento da criança?
+      </h1>
+      <p style="color:var(--gy);font-size:14px;line-height:1.65;margin-bottom:20px">
+        Este não é um diagnóstico. É um guia para ajudar você a entender os sinais e saber qual o próximo passo. Responda com calma — não existe resposta certa ou errada.
+      </p>
+
+      <!-- Quem está respondendo -->
+      <div style="margin-bottom:20px">
+        <div style="font-size:12px;font-weight:700;color:var(--tinta);letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px">Quem está respondendo?</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" id="who-grid">
+          <div class="who-chip on" onclick="selectWho(this,'Mãe/Pai')">👨‍👩‍👧 Mãe / Pai</div>
+          <div class="who-chip" onclick="selectWho(this,'Professora')">🏫 Professora</div>
+          <div class="who-chip" onclick="selectWho(this,'Cuidador')">🤝 Cuidador</div>
+          <div class="who-chip" onclick="selectWho(this,'Profissional de saúde')">👨‍⚕️ Profissional</div>
+        </div>
+      </div>
+
+      <!-- Faixa etária -->
+      <div style="margin-bottom:24px">
+        <div style="font-size:12px;font-weight:700;color:var(--tinta);letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px">Idade da criança</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px" id="age-grid">
+          <div class="age-chip" onclick="selectAge(this,'0-12m')">0–12<div style="font-size:9px;opacity:.7">meses</div></div>
+          <div class="age-chip" onclick="selectAge(this,'1-2a')">1–2<div style="font-size:9px;opacity:.7">anos</div></div>
+          <div class="age-chip on" onclick="selectAge(this,'2-4a')">2–4<div style="font-size:9px;opacity:.7">anos</div></div>
+          <div class="age-chip" onclick="selectAge(this,'4-8a')">4–8<div style="font-size:9px;opacity:.7">anos</div></div>
+          <div class="age-chip" onclick="selectAge(this,'8-12a')">8–12<div style="font-size:9px;opacity:.7">anos</div></div>
+          <div class="age-chip" onclick="selectAge(this,'12a+')">12+<div style="font-size:9px;opacity:.7">anos</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress bar dos sinais -->
+    <div style="padding:0 20px 6px;display:flex;align-items:center;justify-content:space-between">
+      <div style="font-size:13px;font-weight:700;color:var(--tinta)">Sinais observados</div>
+      <div id="ck-count" style="font-size:12px;color:var(--gy)">0 selecionados</div>
+    </div>
+    <div style="height:3px;background:var(--bdr);margin:0 20px 16px">
+      <div id="ck-bar" style="height:100%;background:linear-gradient(90deg,var(--g),var(--gd));border-radius:99px;width:0%;transition:width .4s"></div>
+    </div>
+
+    <!-- GRUPOS DE SINAIS -->
+    <div style="padding:0 20px">
+
+      <!-- Comunicação e fala -->
+      <div class="ck-group">
+        <div class="ck-group-title">🗣️ Comunicação e fala</div>
+        <div class="ck-item" onclick="toggleSign(this,'Não fala ou perdeu fala que tinha','alta')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Não fala ou perdeu fala que tinha</div>
+            <div class="ck-sub">Ausência de palavras após os 18 meses ou regressão</div>
+          </div>
+          <div class="ck-sev alta">Alta</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Não aponta para objetos ou pessoas','alta')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Não aponta para objetos ou pessoas</div>
+            <div class="ck-sub">Falta de gesto proto-declarativo após 12 meses</div>
+          </div>
+          <div class="ck-sev alta">Alta</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Não responde quando chamado pelo nome','media')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Não responde quando chamado pelo nome</div>
+            <div class="ck-sub">Parece não ouvir, mas a audição é normal</div>
+          </div>
+          <div class="ck-sev media">Média</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Repete palavras fora de contexto (ecolalia)','media')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Repete palavras fora de contexto</div>
+            <div class="ck-sub">Ecolalia — frases de TV, músicas ou conversas anteriores</div>
+          </div>
+          <div class="ck-sev media">Média</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Dificuldade em manter conversa','baixa')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Dificuldade em manter conversa</div>
+            <div class="ck-sub">Fala muito sobre um tema ou não sustenta diálogo</div>
+          </div>
+          <div class="ck-sev baixa">Baixa</div>
+        </div>
+      </div>
+
+      <!-- Socialização -->
+      <div class="ck-group">
+        <div class="ck-group-title">👥 Socialização e contato</div>
+        <div class="ck-item" onclick="toggleSign(this,'Evita contato visual','alta')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Evita contato visual</div>
+            <div class="ck-sub">Raramente olha nos olhos, mesmo de familiares</div>
+          </div>
+          <div class="ck-sev alta">Alta</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Não brinca de faz-de-conta','media')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Não brinca de faz-de-conta</div>
+            <div class="ck-sub">Ausência de brincadeira simbólica após 18 meses</div>
+          </div>
+          <div class="ck-sev media">Média</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Prefere brincar sozinho sempre','baixa')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Prefere brincar sozinho sempre</div>
+            <div class="ck-sub">Pouco interesse em outras crianças ou adultos</div>
+          </div>
+          <div class="ck-sev baixa">Baixa</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Não compartilha interesse ou atenção conjunta','alta')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Não compartilha interesse ou alegria</div>
+            <div class="ck-sub">Não mostra brinquedos ou conquistas para os pais</div>
+          </div>
+          <div class="ck-sev alta">Alta</div>
+        </div>
+      </div>
+
+      <!-- Comportamento e rotina -->
+      <div class="ck-group">
+        <div class="ck-group-title">🔄 Comportamento e rotina</div>
+        <div class="ck-item" onclick="toggleSign(this,'Reage muito mal a mudanças de rotina','alta')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Reage muito mal a mudanças de rotina</div>
+            <div class="ck-sub">Crises intensas quando algo muda no dia a dia</div>
+          </div>
+          <div class="ck-sev alta">Alta</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Movimentos repetitivos (mãos, corpo)','media')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Movimentos repetitivos (stimming)</div>
+            <div class="ck-sub">Balança o corpo, bate as mãos, anda na ponta dos pés</div>
+          </div>
+          <div class="ck-sev media">Média</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Interesse muito intenso em um único assunto','baixa')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Interesse fixo e muito intenso</div>
+            <div class="ck-sub">Obcecado por um tema específico — trens, números, personagem</div>
+          </div>
+          <div class="ck-sev baixa">Baixa</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Agressividade frequente sem causa aparente','alta')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Agressividade sem causa aparente</div>
+            <div class="ck-sub">Morde, bate, se machuca — pode ser sobrecarga sensorial</div>
+          </div>
+          <div class="ck-sev alta">Alta</div>
+        </div>
+      </div>
+
+      <!-- Sensorial -->
+      <div class="ck-group">
+        <div class="ck-group-title">🌀 Sensibilidade sensorial</div>
+        <div class="ck-item" onclick="toggleSign(this,'Hipersensibilidade a sons, luz ou toque','media')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Hipersensibilidade a sons, luz ou toque</div>
+            <div class="ck-sub">Tapa as orelhas, foge de ambientes barulhentos, não tolera roupas</div>
+          </div>
+          <div class="ck-sev media">Média</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Não sente dor da forma esperada','media')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Não sente dor da forma esperada</div>
+            <div class="ck-sub">Hiposensibilidade — se machuca e não chora, ou exagera em dores leves</div>
+          </div>
+          <div class="ck-sev media">Média</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Cheira ou lambe objetos incomuns','baixa')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Cheira ou lambe objetos incomuns</div>
+            <div class="ck-sub">Busca estímulo sensorial de formas atípicas</div>
+          </div>
+          <div class="ck-sev baixa">Baixa</div>
+        </div>
+      </div>
+
+      <!-- Alimentação e sono -->
+      <div class="ck-group">
+        <div class="ck-group-title">🍽️ Alimentação e sono</div>
+        <div class="ck-item" onclick="toggleSign(this,'Come apenas 3 a 5 alimentos','media')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Come apenas 3 a 5 alimentos</div>
+            <div class="ck-sub">Seletividade extrema — recusa texturas, cores ou cheiros</div>
+          </div>
+          <div class="ck-sev media">Média</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Dificuldade grave para dormir','media')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Dificuldade grave para dormir</div>
+            <div class="ck-sub">Demora muito para dormir, acorda muitas vezes, dorme pouco</div>
+          </div>
+          <div class="ck-sev media">Média</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Alergias frequentes ou intestino irregular','baixa')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Alergias ou intestino muito irregular</div>
+            <div class="ck-sub">Constipação crônica ou diarreia frequente associadas à dieta</div>
+          </div>
+          <div class="ck-sev baixa">Baixa</div>
+        </div>
+      </div>
+
+      <!-- Desenvolvimento motor -->
+      <div class="ck-group" style="margin-bottom:20px">
+        <div class="ck-group-title">🏃 Desenvolvimento motor e cognitivo</div>
+        <div class="ck-item" onclick="toggleSign(this,'Atraso em sentar, andar ou pegar objetos','alta')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Atraso em sentar, andar ou pegar objetos</div>
+            <div class="ck-sub">Marcos motores fora da faixa esperada para a idade</div>
+          </div>
+          <div class="ck-sev alta">Alta</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Dificuldade de coordenação motora fina','media')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Dificuldade de coordenação motora fina</div>
+            <div class="ck-sub">Problema em segurar lápis, abotoar, encaixar peças</div>
+          </div>
+          <div class="ck-sev media">Média</div>
+        </div>
+        <div class="ck-item" onclick="toggleSign(this,'Parece não entender instruções simples','media')">
+          <div class="ck-box"></div>
+          <div class="ck-text">
+            <div class="ck-label">Parece não entender instruções simples</div>
+            <div class="ck-sub">Atraso na compreensão para a faixa etária</div>
+          </div>
+          <div class="ck-sev media">Média</div>
+        </div>
+      </div>
+
+    </div><!-- /padding -->
+
+    <!-- CTA fixo -->
+    <div style="padding:16px 20px 32px;background:var(--w);border-top:1px solid var(--bdr);margin-top:4px">
+      <button class="btn btn-g btn-full" style="font-size:15px;padding:15px" onclick="showResult()">
+        Ver orientação personalizada →
+      </button>
+      <p style="text-align:center;font-size:11px;color:var(--gy);margin-top:10px;line-height:1.5">
+        Não é diagnóstico. É um primeiro passo para entender e buscar ajuda. Seus dados não são salvos.
+      </p>
+    </div>
+
+  </div><!-- scroll-area -->
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN: RESULTADO DO CHECKLIST
+════════════════════════════════════════════════ -->
+<div class="screen" id="sc-resultado">
+  <nav class="land-nav">
+    <button onclick="go('sc-checklist')" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--gy)">←</button>
+    <div class="logo" style="font-size:15px"><div class="logo-ic" style="width:28px;height:28px;font-size:12px">💚</div>Desenvolva<span style="color:var(--g)">TEA</span></div>
+    <div style="width:32px"></div>
+  </nav>
+
+  <div class="scroll-area" style="background:var(--pedra)">
+
+    <!-- Resultado dinâmico -->
+    <div id="res-header" style="padding:28px 20px 0"></div>
+
+    <!-- Sinais marcados -->
+    <div style="padding:0 20px">
+      <div style="font-size:12px;font-weight:700;color:var(--tinta);letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px">Sinais que você marcou</div>
+      <div id="res-signs" style="display:flex;flex-direction:column;gap:7px"></div>
+    </div>
+
+    <!-- Próximos passos -->
+    <div id="res-steps" style="padding:20px 20px 0"></div>
+
+    <!-- Recursos -->
+    <div style="padding:16px 20px">
+      <div style="font-size:12px;font-weight:700;color:var(--tinta);letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px">Recursos disponíveis</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="content-row" style="cursor:pointer;margin:0" onclick="go('sc-fam-chat')">
+          <div class="cthumb" style="background:var(--gl);width:44px;height:44px">🤖</div>
+          <div class="cinfo">
+            <div style="font-weight:700;font-size:14px;color:var(--tinta)">Chat com IA — tire suas dúvidas</div>
+            <div style="font-size:12px;color:var(--gy);margin-top:2px">Suporte 24h para famílias e escolas</div>
+          </div>
+        </div>
+        <div class="content-row" style="cursor:pointer;margin:0" onclick="go('sc-fam-biblioteca')">
+          <div class="cthumb" style="background:var(--ambar-l);width:44px;height:44px">📚</div>
+          <div class="cinfo">
+            <div style="font-weight:700;font-size:14px;color:var(--tinta)">Biblioteca terapêutica</div>
+            <div style="font-size:12px;color:var(--gy);margin-top:2px">Vídeos e guias sobre os sinais identificados</div>
+          </div>
+        </div>
+        <div class="content-row" style="cursor:pointer;margin:0" onclick="go('sc-login')">
+          <div class="cthumb" style="background:var(--bll);width:44px;height:44px">🗺️</div>
+          <div class="cinfo">
+            <div style="font-weight:700;font-size:14px;color:var(--tinta)">Criar conta e acessar trilha</div>
+            <div style="font-size:12px;color:var(--gy);margin-top:2px">Plataforma completa — gratuita para famílias</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Acolhimento -->
+    <div style="margin:0 20px 20px;background:var(--gd);border-radius:16px;padding:20px;color:#fff">
+      <div style="font-size:20px;margin-bottom:8px">💚</div>
+      <div style="font-family:var(--display);font-size:16px;font-weight:700;margin-bottom:8px">Você não está sozinho nessa</div>
+      <p style="font-size:13px;opacity:.85;line-height:1.6">Perceber os sinais cedo é um ato de amor. O caminho pode ser longo, mas cada passo importa. O DesenvolvaTEA está aqui para encurtar esse caminho.</p>
+      <button class="btn" style="background:rgba(255,255,255,.2);color:#fff;margin-top:14px;width:100%;padding:12px;font-size:13px" onclick="go('sc-login')">
+        Começar agora, é gratuito →
+      </button>
+    </div>
+
+    <!-- Compartilhar -->
+    <div style="padding:0 20px 32px;text-align:center">
+      <button onclick="showToast('Link copiado! Compartilhe com quem precisa 💚')" style="background:none;border:1.5px solid var(--bdr);border-radius:10px;padding:11px 20px;font-size:13px;font-weight:600;color:var(--tinta);cursor:pointer;width:100%">
+        📤 Compartilhar este checklist
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<style>
+/* ─── CHECKLIST COMPONENTS ──────────────────────── */
+.who-chip, .age-chip {
+  padding:10px 8px; border-radius:10px; text-align:center;
+  border:1.5px solid var(--bdr); font-size:13px; font-weight:600;
+  cursor:pointer; transition:all .15s; color:var(--tinta);
+  background:var(--w); line-height:1.3;
+}
+.who-chip.on, .age-chip.on {
+  background:var(--gl); border-color:var(--gd); color:var(--gd);
+}
+.ck-group {
+  background:var(--w); border-radius:16px;
+  border:1px solid var(--bdr); margin-bottom:12px;
+  overflow:hidden;
+}
+.ck-group-title {
+  padding:12px 14px; font-size:13px; font-weight:700;
+  color:var(--tinta); background:var(--pedra);
+  border-bottom:1px solid var(--bdr); letter-spacing:.01em;
+}
+.ck-item {
+  display:flex; align-items:flex-start; gap:10px;
+  padding:13px 14px; border-bottom:1px solid var(--bdr);
+  cursor:pointer; transition:background .12s;
+}
+.ck-item:last-child { border-bottom:none; }
+.ck-item:hover { background:var(--pedra); }
+.ck-item.checked { background:var(--gl); }
+.ck-box {
+  width:22px; height:22px; border-radius:6px;
+  border:2px solid var(--bdr); flex-shrink:0; margin-top:1px;
+  transition:all .15s; display:flex; align-items:center; justify-content:center;
+  font-size:13px;
+}
+.ck-item.checked .ck-box {
+  background:var(--gd); border-color:var(--gd); color:#fff;
+}
+.ck-item.checked .ck-box::after { content:'✓'; }
+.ck-text { flex:1; }
+.ck-label { font-size:13px; font-weight:600; color:var(--tinta); margin-bottom:2px; }
+.ck-sub { font-size:11px; color:var(--gy); line-height:1.4; }
+.ck-sev {
+  font-size:10px; font-weight:700; padding:3px 7px;
+  border-radius:6px; flex-shrink:0; letter-spacing:.03em;
+  text-transform:uppercase;
+}
+.ck-sev.alta  { background:#fee2e2; color:#dc2626; }
+.ck-sev.media { background:var(--ambar-l); color:#d97706; }
+.ck-sev.baixa { background:var(--gl); color:var(--gd); }
+
+/* ─── RESULTADO ─────────────────────────────────── */
+.res-sign-tag {
+  display:flex; align-items:center; gap:8px;
+  padding:9px 12px; border-radius:10px;
+  background:var(--w); border:1px solid var(--bdr); font-size:13px;
+}
+.res-sign-dot {
+  width:8px; height:8px; border-radius:50%; flex-shrink:0;
+}
+.res-step {
+  display:flex; gap:12px; align-items:flex-start;
+  padding:14px; background:var(--w); border-radius:14px;
+  border:1px solid var(--bdr); margin-bottom:10px;
+}
+.res-step-num {
+  width:32px; height:32px; border-radius:10px;
+  background:var(--gd); color:#fff; font-weight:700;
+  font-size:14px; display:flex; align-items:center;
+  justify-content:center; flex-shrink:0;
+}
+</style>
+
+<script>
+// ── CHECKLIST LOGIC ──────────────────────────────
+let ckWho = 'Mãe/Pai', ckAge = '2-4a';
+let ckSigns = []; // {label, severity}
+
+function selectWho(el, val) {
+  document.querySelectorAll('.who-chip').forEach(c => c.classList.remove('on'));
+  el.classList.add('on'); ckWho = val;
+}
+function selectAge(el, val) {
+  document.querySelectorAll('.age-chip').forEach(c => c.classList.remove('on'));
+  el.classList.add('on'); ckAge = val;
+}
+
+function toggleSign(el, label, sev) {
+  const checked = el.classList.toggle('checked');
+  if (checked) {
+    ckSigns.push({label, sev});
+  } else {
+    ckSigns = ckSigns.filter(s => s.label !== label);
+  }
+  const total = document.querySelectorAll('.ck-item').length;
+  document.getElementById('ck-count').textContent = ckSigns.length + ' selecionados';
+  document.getElementById('ck-bar').style.width = (ckSigns.length / total * 100) + '%';
+}
+
+function showResult() {
+  const altas = ckSigns.filter(s => s.sev === 'alta').length;
+  const medias = ckSigns.filter(s => s.sev === 'media').length;
+  const total = ckSigns.length;
+
+  // Compute urgency
+  let urgency, urgencyColor, urgencyBg, urgencyIcon, urgencyTitle, urgencyText;
+  if (total === 0) {
+    urgency = 'observar'; urgencyIcon = '👁️';
+    urgencyColor = '#64748b'; urgencyBg = '#f1f5f9';
+    urgencyTitle = 'Continue observando';
+    urgencyText = 'Você não marcou sinais no momento. Isso é positivo! Continue acompanhando o desenvolvimento da criança nas próximas semanas. Se algo chamar atenção, volte e refaça o checklist.';
+  } else if (altas >= 3 || total >= 8) {
+    urgency = 'urgente'; urgencyIcon = '🔴';
+    urgencyColor = '#dc2626'; urgencyBg = '#fee2e2';
+    urgencyTitle = 'Recomendamos buscar avaliação com prioridade';
+    urgencyText = 'A quantidade e intensidade dos sinais indicados merece atenção especializada o quanto antes. Isso não é diagnóstico — mas é um sinal claro de que uma avaliação profissional pode fazer grande diferença agora.';
+  } else if (altas >= 1 || total >= 4) {
+    urgency = 'atencao'; urgencyIcon = '🟡';
+    urgencyColor = '#d97706'; urgencyBg = '#fef3c7';
+    urgencyTitle = 'Vale buscar uma avaliação profissional';
+    urgencyText = 'Alguns dos sinais marcados são relevantes e merecem atenção. Uma conversa com o pediatra ou neuropediatra é o próximo passo recomendado. Quanto mais cedo, melhor.';
+  } else {
+    urgency = 'leve'; urgencyIcon = '🟢';
+    urgencyColor = '#16a34a'; urgencyBg = '#dcfce7';
+    urgencyTitle = 'Sinais leves — fique atento';
+    urgencyText = 'Os sinais marcados são de menor intensidade, mas vale comentar com o pediatra na próxima consulta. Acompanhamento e observação são fundamentais nessa fase.';
+  }
+
+  // Render header
+  document.getElementById('res-header').innerHTML = `
+    <div style="background:${urgencyBg};border-radius:16px;padding:20px;margin-bottom:20px">
+      <div style="font-size:28px;margin-bottom:8px">${urgencyIcon}</div>
+      <div style="font-family:var(--display);font-size:20px;font-weight:700;color:${urgencyColor};margin-bottom:8px">${urgencyTitle}</div>
+      <p style="font-size:13px;color:var(--tinta);line-height:1.65;margin-bottom:12px">${urgencyText}</p>
+      <div style="display:flex;gap:12px">
+        <div style="text-align:center;flex:1;background:rgba(255,255,255,.6);border-radius:10px;padding:10px">
+          <div style="font-family:var(--display);font-size:24px;font-weight:700;color:${urgencyColor}">${total}</div>
+          <div style="font-size:11px;color:var(--gy)">sinais totais</div>
+        </div>
+        <div style="text-align:center;flex:1;background:rgba(255,255,255,.6);border-radius:10px;padding:10px">
+          <div style="font-family:var(--display);font-size:24px;font-weight:700;color:#dc2626">${altas}</div>
+          <div style="font-size:11px;color:var(--gy)">alta relevância</div>
+        </div>
+        <div style="text-align:center;flex:1;background:rgba(255,255,255,.6);border-radius:10px;padding:10px">
+          <div style="font-family:var(--display);font-size:24px;font-weight:700;color:#d97706">${medias}</div>
+          <div style="font-size:11px;color:var(--gy)">média relevância</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Render signs
+  const sevColor = {alta:'#dc2626', media:'#d97706', baixa:'#16a34a'};
+  document.getElementById('res-signs').innerHTML = total === 0
+    ? '<p style="color:var(--gy);font-size:13px">Nenhum sinal marcado.</p>'
+    : ckSigns.map(s => `
+        <div class="res-sign-tag">
+          <div class="res-sign-dot" style="background:${sevColor[s.sev]}"></div>
+          <span style="flex:1;color:var(--tinta)">${s.label}</span>
+          <span style="font-size:10px;font-weight:700;color:${sevColor[s.sev]};text-transform:uppercase">${s.sev}</span>
+        </div>`).join('');
+
+  // Steps based on urgency
+  const stepsMap = {
+    urgente: [
+      {n:'1', title:'Ligue para o pediatra hoje', desc:'Relate os sinais que você marcou e peça encaminhamento para neuropediatra. Mencione que há sinais de desenvolvimento atípico.'},
+      {n:'2', title:'Se tiver plano de saúde — acione agora', desc:'Anote os sinais. O plano é obrigado a cobrir avaliação com neurologista infantil. Prazo legal: 14 dias para consulta.'},
+      {n:'3', title:'Procure o CAPS Infanto-Juvenil', desc:'Se for pelo SUS, o Centro de Atenção Psicossocial é a porta de entrada pública. Leve um relato escrito dos sinais.'},
+      {n:'4', title:'Não espere o diagnóstico para agir', desc:'Enquanto aguarda a avaliação, a estimulação em casa já ajuda. Use a biblioteca e o chat IA do DesenvolvaTEA.'},
+    ],
+    atencao: [
+      {n:'1', title:'Converse com o pediatra na próxima consulta', desc:'Leve este checklist impresso ou salvo no celular. Descreva os comportamentos com exemplos do dia a dia.'},
+      {n:'2', title:'Observe e documente', desc:'Por 2 semanas, anote situações em que os sinais aparecem. Data, contexto e intensidade. Isso ajuda o médico a avaliar.'},
+      {n:'3', title:'Conheça os sinais de TEA por faixa etária', desc:'Nossa biblioteca tem conteúdo específico para a idade da criança. Conhecimento reduz ansiedade.'},
+    ],
+    leve: [
+      {n:'1', title:'Mencione na próxima consulta de rotina', desc:'Não é urgente, mas vale informar o pediatra. Ele pode fazer uma triagem simples no consultório.'},
+      {n:'2', title:'Continue acompanhando', desc:'Refaça este checklist em 30 dias. O desenvolvimento infantil muda rápido — acompanhar é o melhor preventivo.'},
+    ],
+    observar: [
+      {n:'1', title:'Continue o acompanhamento regular', desc:'Mantenha as consultas de rotina com o pediatra e acompanhe os marcos de desenvolvimento por faixa etária.'},
+      {n:'2', title:'Compartilhe com a escola', desc:'A professora vê a criança diariamente. Pergunte se ela observa algo diferente no comportamento ou aprendizado.'},
+    ],
+  };
+
+  const steps = stepsMap[urgency] || stepsMap.observar;
+  document.getElementById('res-steps').innerHTML = `
+    <div style="font-size:12px;font-weight:700;color:var(--tinta);letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px">Próximos passos recomendados</div>
+    ${steps.map(s => `
+      <div class="res-step">
+        <div class="res-step-num">${s.n}</div>
+        <div>
+          <div style="font-weight:700;font-size:14px;color:var(--tinta);margin-bottom:4px">${s.title}</div>
+          <div style="font-size:12px;color:var(--gy);line-height:1.55">${s.desc}</div>
+        </div>
+      </div>`).join('')}
+  `;
+
+  go('sc-resultado');
+}
+</script>
+</body>
+</html>
